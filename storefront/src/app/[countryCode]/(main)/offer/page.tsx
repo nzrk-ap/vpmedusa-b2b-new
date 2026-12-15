@@ -42,7 +42,7 @@ export default function OfferPage() {
 
       <div className="mb-6 print:hidden">
         <label className="block text-[12px] font-semibold uppercase text-ui-fg-muted mb-1">
-          Клієнт / компанія (необов'язково)
+          Клієнт / компанія (необов&apos;язково)
         </label>
         <input
           value={client}

@@ -65,6 +65,11 @@ const Addresses = ({
         <form action={formAction}>
           <div className="pb-8">
             <ShippingAddress
+              key={JSON.stringify([
+                cart?.shipping_address,
+                cart?.email,
+                customer?.email,
+              ])}
               customer={customer}
               checked={sameAsBilling}
               onChange={toggleSameAsBilling}

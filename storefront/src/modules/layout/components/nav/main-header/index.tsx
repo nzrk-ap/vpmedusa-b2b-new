@@ -2,6 +2,7 @@
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
 import CartButton from "@modules/layout/components/cart-button"
 import { MagnifyingGlass, User, Phone } from "@medusajs/icons"
+import Image from "next/image"
 
 const MainHeader = () => {
     return (
@@ -10,7 +11,14 @@ const MainHeader = () => {
 
                 {/* Логотип - фіксуємо розмір */}
                 <LocalizedClientLink href="/" className="flex-shrink-0 w-[150px]">
-                    <img src="/logo.png" alt="Logo" className="h-auto w-full object-contain" />
+                    <Image
+                        src="/logo.png"
+                        alt="Logo"
+                        width={150}
+                        height={90}
+                        priority
+                        className="h-auto w-full object-contain"
+                    />
                 </LocalizedClientLink>
 
                 {/* Пошук - Porto Style (центруємо і обмежуємо ширину) */}

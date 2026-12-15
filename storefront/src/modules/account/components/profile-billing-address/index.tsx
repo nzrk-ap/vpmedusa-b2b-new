@@ -1,6 +1,6 @@
 "use client"
 
-import React, { useEffect, useMemo, useActionState } from "react"
+import React, { useMemo, useActionState } from "react"
 
 import Input from "@modules/common/components/input"
 import NativeSelect from "@modules/common/components/native-select"
@@ -31,8 +31,6 @@ const ProfileBillingAddress: React.FC<MyInformationProps> = ({
     )
   }, [regions])
 
-  const [successState, setSuccessState] = React.useState(false)
-
   const billingAddress = customer.addresses?.find(
     (addr) => addr.is_default_billing
   )
@@ -53,13 +51,9 @@ const ProfileBillingAddress: React.FC<MyInformationProps> = ({
     initialState
   )
 
-  const clearState = () => {
-    setSuccessState(false)
-  }
-
-  useEffect(() => {
-    setSuccessState(state.success)
-  }, [state])
+  const [dismissedState, setDismissedState] = React.useState<typeof state | null>(null)
+  const successState = state.success && state !== dismissedState
+  const clearState = () => setDismissedState(state)
 
   const currentInfo = useMemo(() => {
     if (!billingAddress) {

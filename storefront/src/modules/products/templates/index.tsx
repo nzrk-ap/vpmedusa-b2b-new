@@ -68,6 +68,7 @@ const ProductTemplate: React.FC<ProductTemplateProps> = ({
               <Suspense
                 fallback={
                   <ProductActions
+                    key={product.id}
                     disabled={true}
                     product={product}
                     region={region}

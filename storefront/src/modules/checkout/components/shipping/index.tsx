@@ -11,7 +11,7 @@ import ErrorMessage from "@modules/checkout/components/error-message"
 import Divider from "@modules/common/components/divider"
 import MedusaRadio from "@modules/common/components/radio"
 import { usePathname, useRouter, useSearchParams } from "next/navigation"
-import { useEffect, useState } from "react"
+import { useEffect, useMemo, useState } from "react"
 
 const PICKUP_OPTION_ON = "__PICKUP_ON"
 const PICKUP_OPTION_OFF = "__PICKUP_OFF"
@@ -54,8 +54,6 @@ const Shipping: React.FC<ShippingProps> = ({
   const [isLoading, setIsLoading] = useState(false)
   const [isLoadingPrices, setIsLoadingPrices] = useState(true)
 
-  const [showPickupOptions, setShowPickupOptions] =
-    useState<string>(PICKUP_OPTION_OFF)
   const [calculatedPricesMap, setCalculatedPricesMap] = useState<
     Record<string, number>
   >({})
@@ -70,61 +68,76 @@ const Shipping: React.FC<ShippingProps> = ({
 
   const isOpen = searchParams.get("step") === "delivery"
 
-  const _shippingMethods = availableShippingMethods?.filter(
-    (sm) => sm.service_zone?.fulfillment_set?.type !== "pickup"
+  const _shippingMethods = useMemo(
+    () =>
+      availableShippingMethods?.filter(
+        (method) => method.service_zone?.fulfillment_set?.type !== "pickup"
+      ),
+    [availableShippingMethods]
   )
 
-  const _pickupMethods = availableShippingMethods?.filter(
-    (sm) => sm.service_zone?.fulfillment_set?.type === "pickup"
+  const _pickupMethods = useMemo(
+    () =>
+      availableShippingMethods?.filter(
+        (method) => method.service_zone?.fulfillment_set?.type === "pickup"
+      ),
+    [availableShippingMethods]
   )
 
   const hasPickupOptions = !!_pickupMethods?.length
+  const showPickupOptions = _pickupMethods?.some(
+    (method) => method.id === shippingMethodId
+  )
+    ? PICKUP_OPTION_ON
+    : PICKUP_OPTION_OFF
 
   useEffect(() => {
-    setIsLoadingPrices(true)
+    let cancelled = false
+    const pricePromises = (_shippingMethods ?? [])
+      .filter((method) => method.price_type === "calculated")
+      .map((method) => calculatePriceForShippingOption(method.id, cart.id))
 
-    if (_shippingMethods?.length) {
-      const promises = _shippingMethods
-        .filter((sm) => sm.price_type === "calculated")
-        .map((sm) => calculatePriceForShippingOption(sm.id, cart.id))
+    Promise.resolve().then(async () => {
+      if (cancelled) return
 
-      if (promises.length) {
-        Promise.allSettled(promises).then((res) => {
-          const pricesMap: Record<string, number> = {}
-          res
-            .filter((r) => r.status === "fulfilled")
-            .forEach((p) => (pricesMap[p.value?.id || ""] = p.value?.amount!))
+      setIsLoadingPrices(true)
+      const results = await Promise.allSettled(pricePromises)
+      if (cancelled) return
 
-          setCalculatedPricesMap(pricesMap)
-          setIsLoadingPrices(false)
-        })
-      }
+      const pricesMap: Record<string, number> = {}
+      results.forEach((result) => {
+        if (
+          result.status === "fulfilled" &&
+          result.value?.id &&
+          typeof result.value.amount === "number"
+        ) {
+          pricesMap[result.value.id] = result.value.amount
+        }
+      })
+
+      setCalculatedPricesMap(pricesMap)
+      setIsLoadingPrices(false)
+    })
+
+    return () => {
+      cancelled = true
     }
-
-    if (_pickupMethods?.find((m) => m.id === shippingMethodId)) {
-      setShowPickupOptions(PICKUP_OPTION_ON)
-    }
-  }, [availableShippingMethods])
+  }, [_shippingMethods, cart.id])
 
   const handleEdit = () => {
+    setError(null)
     router.push(pathname + "?step=delivery", { scroll: false })
   }
 
   const handleSubmit = () => {
+    setError(null)
     router.push(pathname + "?step=payment", { scroll: false })
   }
 
   const handleSetShippingMethod = async (
-    id: string,
-    variant: "shipping" | "pickup"
+    id: string
   ) => {
     setError(null)
-
-    if (variant === "pickup") {
-      setShowPickupOptions(PICKUP_OPTION_ON)
-    } else {
-      setShowPickupOptions(PICKUP_OPTION_OFF)
-    }
 
     let currentId: string | null = null
     setIsLoading(true)
@@ -143,10 +156,6 @@ const Shipping: React.FC<ShippingProps> = ({
         setIsLoading(false)
       })
   }
-
-  useEffect(() => {
-    setError(null)
-  }, [isOpen])
 
   return (
     <div className="bg-white">
@@ -203,7 +212,7 @@ const Shipping: React.FC<ShippingProps> = ({
                       )?.id
 
                       if (id) {
-                        handleSetShippingMethod(id, "pickup")
+                         handleSetShippingMethod(id)
                       }
                     }}
                   >
@@ -236,7 +245,7 @@ const Shipping: React.FC<ShippingProps> = ({
                   value={shippingMethodId}
                   onChange={(v) => {
                     if (v) {
-                      return handleSetShippingMethod(v, "shipping")
+                       return handleSetShippingMethod(v)
                     }
                   }}
                 >
@@ -311,7 +320,7 @@ const Shipping: React.FC<ShippingProps> = ({
                     value={shippingMethodId}
                     onChange={(v) => {
                       if (v) {
-                        return handleSetShippingMethod(v, "pickup")
+                         return handleSetShippingMethod(v)
                       }
                     }}
                   >
