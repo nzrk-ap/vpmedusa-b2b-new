@@ -1,10 +1,3 @@
-@tailwind base;
-/* Додайте цю строку */
-@tailwind components;
-/* Це може бути у вас теж */
-@tailwind utilities;
-/* Це може бути у вас теж */
-
 @layer base {
     html {
         @apply w-full min-w-[320px];
