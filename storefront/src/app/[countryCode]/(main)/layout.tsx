@@ -36,7 +36,7 @@ export default async function PageLayout(props: PageLayoutProps) {
 
   return (
     <OfferProvider>
-      <Nav />
+      <Nav countryCode={countryCode} />
 
       {customer && cart && (
         <CartMismatchBanner customer={customer} cart={cart} />

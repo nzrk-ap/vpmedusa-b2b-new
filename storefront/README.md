@@ -110,6 +110,16 @@ NEXT_PUBLIC_STRIPE_KEY=<your-stripe-public-key>
 
 You'll also need to setup the integrations in your Medusa server. See the [Medusa documentation](https://docs.medusajs.com) for more information on how to configure [Stripe](https://docs.medusajs.com/resources/commerce-modules/payment/payment-provider/stripe#main).
 
+# Product search
+
+Set `MEILISEARCH_HOST` to the Meilisearch URL reachable from the storefront server. Set
+`MEILISEARCH_SEARCH_KEY` to a search-only key scoped to the `products` index.
+Configure both variables in the server environment or in `.env.local` for local
+development. Restart the storefront after changing them.
+
+The storefront reads `id`, `title`, `handle`, and `description` from the index.
+Include a product's Medusa handle to link the result to its product page.
+
 # Resources
 
 ## Learn more about Medusa
