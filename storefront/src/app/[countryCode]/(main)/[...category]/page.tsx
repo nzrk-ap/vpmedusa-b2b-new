@@ -1,7 +1,8 @@
 import { Metadata } from "next"
 import { notFound } from "next/navigation"
 import { getCategoryByHandle, listCategories } from "@lib/data/categories"
-import { StoreTemplate } from "@modules/store/templates"
+import { listRegionalStaticParams } from "@lib/util/regional-static-params"
+import StoreTemplate from "@modules/store/templates"
 import { SortOptions } from "@modules/store/components/refinement-list/sort-products"
 
 type Props = {
@@ -12,19 +13,11 @@ type Props = {
   }>
 }
 
-/**
- * ЦЕ ТОЙ КОД, ЯКИЙ «ВИПАДАВ»: 
- * Допомагає Next.js зрозуміти всі існуючі шляхи категорій при збірці
- */
 export async function generateStaticParams() {
-  const product_categories = await listCategories()
-
-  if (!product_categories) {
-    return []
-  }
-
-  return product_categories.map((category) => ({
-    category: category.handle.split("/"),
+  const params = await listRegionalStaticParams("categories", listCategories({ fields: "handle" }))
+  return params.map(({ countryCode, handle }) => ({
+    countryCode,
+    category: handle.split("/"),
   }))
 }
 
@@ -33,8 +26,7 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
   // Беремо останній елемент масиву (наприклад 'elektroinstrument' з ['ua', 'elektroinstrument'])
   const handle = params.category[params.category.length - 1]
 
-  const data = (await getCategoryByHandle([handle]).catch(() => null)) as any
-  const category = data?.product_categories?.[0]
+  const category = await getCategoryByHandle([handle]).catch(() => null)
 
   if (!category) return notFound()
 
@@ -55,8 +47,7 @@ export default async function CategoryPage(props: Props) {
 
   if (!handle) return notFound()
 
-  const data = (await getCategoryByHandle([handle]).catch(() => null)) as any
-  const category = data?.product_categories?.[0]
+  const category = await getCategoryByHandle([handle]).catch(() => null)
 
   if (!category) {
     return notFound()

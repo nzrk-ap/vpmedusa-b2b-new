@@ -2,13 +2,13 @@
 
 import { useActionState } from "react"
 import { createTransferRequest } from "@lib/data/orders"
-import { Text, Heading, Input, Button, IconButton, Toaster } from "@medusajs/ui"
+import { Text, Heading, Input, IconButton } from "@medusajs/ui"
 import { SubmitButton } from "@modules/checkout/components/submit-button"
 import { CheckCircleMiniSolid, XCircleSolid } from "@medusajs/icons"
-import { useEffect, useState } from "react"
+import { useState } from "react"
 
 export default function TransferRequestForm() {
-  const [showSuccess, setShowSuccess] = useState(false)
+  const [dismissedOrderId, setDismissedOrderId] = useState<string | null>(null)
 
   const [state, formAction] = useActionState(createTransferRequest, {
     success: false,
@@ -16,11 +16,8 @@ export default function TransferRequestForm() {
     order: null,
   })
 
-  useEffect(() => {
-    if (state.success && state.order) {
-      setShowSuccess(true)
-    }
-  }, [state.success, state.order])
+  const showSuccess =
+    state.success && state.order && state.order.id !== dismissedOrderId
 
   return (
     <div className="flex flex-col gap-y-4 w-full">
@@ -37,6 +34,7 @@ export default function TransferRequestForm() {
         <form
           action={formAction}
           className="flex flex-col gap-y-1 sm:items-end"
+          onSubmit={() => setDismissedOrderId(null)}
         >
           <div className="flex flex-col gap-y-2 w-full">
             <Input className="w-full" name="order_id" placeholder="Order ID" />
@@ -70,7 +68,7 @@ export default function TransferRequestForm() {
           <IconButton
             variant="transparent"
             className="h-fit"
-            onClick={() => setShowSuccess(false)}
+            onClick={() => setDismissedOrderId(state.order?.id ?? null)}
           >
             <XCircleSolid className="w-4 h-4 text-neutral-500" />
           </IconButton>

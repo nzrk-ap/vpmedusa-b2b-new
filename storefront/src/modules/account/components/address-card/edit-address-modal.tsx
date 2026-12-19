@@ -1,6 +1,6 @@
 "use client"
 
-import React, { useEffect, useState, useActionState } from "react"
+import React, { useState, useActionState } from "react"
 import { PencilSquare as Edit, Trash } from "@medusajs/icons"
 import { Button, Heading, Text, clx } from "@medusajs/ui"
 
@@ -28,32 +28,22 @@ const EditAddress: React.FC<EditAddressProps> = ({
   isActive = false,
 }) => {
   const [removing, setRemoving] = useState(false)
-  const [successState, setSuccessState] = useState(false)
   const { state, open, close: closeModal } = useToggleState(false)
 
-  const [formState, formAction] = useActionState(updateCustomerAddress, {
-    success: false,
-    error: null,
-    addressId: address.id,
-  })
-
-  const close = () => {
-    setSuccessState(false)
-    closeModal()
-  }
-
-  useEffect(() => {
-    if (successState) {
-      close()
+  const [formState, formAction] = useActionState(
+    async (previousState: Record<string, unknown>, formData: FormData) => {
+      const result = await updateCustomerAddress(previousState, formData)
+      if (result.success) {
+        closeModal()
+      }
+      return result
+    },
+    {
+      success: false,
+      error: null,
+      addressId: address.id,
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [successState])
-
-  useEffect(() => {
-    if (formState.success) {
-      setSuccessState(true)
-    }
-  }, [formState])
+  )
 
   const removeAddress = async () => {
     setRemoving(true)
@@ -121,7 +111,7 @@ const EditAddress: React.FC<EditAddressProps> = ({
         </div>
       </div>
 
-      <Modal isOpen={state} close={close} data-testid="edit-address-modal">
+      <Modal isOpen={state} close={closeModal} data-testid="edit-address-modal">
         <Modal.Title>
           <Heading className="mb-2">Edit address</Heading>
         </Modal.Title>
@@ -221,7 +211,7 @@ const EditAddress: React.FC<EditAddressProps> = ({
               <Button
                 type="reset"
                 variant="secondary"
-                onClick={close}
+                onClick={closeModal}
                 className="h-10"
                 data-testid="cancel-button"
               >

@@ -11,7 +11,7 @@ import PaymentContainer, {
 } from "@modules/checkout/components/payment-container"
 import Divider from "@modules/common/components/divider"
 import { usePathname, useRouter, useSearchParams } from "next/navigation"
-import { useCallback, useEffect, useState } from "react"
+import { useCallback, useState } from "react"
 
 const Payment = ({
   cart,
@@ -65,12 +65,14 @@ const Payment = ({
   )
 
   const handleEdit = () => {
+    setError(null)
     router.push(pathname + "?" + createQueryString("step", "payment"), {
       scroll: false,
     })
   }
 
   const handleSubmit = async () => {
+    setError(null)
     setIsLoading(true)
     try {
       const shouldInputCard =
@@ -99,10 +101,6 @@ const Payment = ({
       setIsLoading(false)
     }
   }
-
-  useEffect(() => {
-    setError(null)
-  }, [isOpen])
 
   return (
     <div className="bg-white">

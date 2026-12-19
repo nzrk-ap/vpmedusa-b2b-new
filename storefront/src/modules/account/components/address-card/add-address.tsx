@@ -2,7 +2,7 @@
 
 import { Plus } from "@medusajs/icons"
 import { Button, Heading } from "@medusajs/ui"
-import { useEffect, useState, useActionState } from "react"
+import { useActionState } from "react"
 
 import useToggleState from "@lib/hooks/use-toggle-state"
 import CountrySelect from "@modules/checkout/components/country-select"
@@ -19,32 +19,22 @@ const AddAddress = ({
   region: HttpTypes.StoreRegion
   addresses: HttpTypes.StoreCustomerAddress[]
 }) => {
-  const [successState, setSuccessState] = useState(false)
   const { state, open, close: closeModal } = useToggleState(false)
 
-  const [formState, formAction] = useActionState(addCustomerAddress, {
-    isDefaultShipping: addresses.length === 0,
-    success: false,
-    error: null,
-  })
-
-  const close = () => {
-    setSuccessState(false)
-    closeModal()
-  }
-
-  useEffect(() => {
-    if (successState) {
-      close()
+  const [formState, formAction] = useActionState(
+    async (previousState: Record<string, unknown>, formData: FormData) => {
+      const result = await addCustomerAddress(previousState, formData)
+      if (result.success) {
+        closeModal()
+      }
+      return result
+    },
+    {
+      isDefaultShipping: addresses.length === 0,
+      success: false,
+      error: null,
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [successState])
-
-  useEffect(() => {
-    if (formState.success) {
-      setSuccessState(true)
-    }
-  }, [formState])
+  )
 
   return (
     <>
@@ -57,7 +47,7 @@ const AddAddress = ({
         <Plus />
       </button>
 
-      <Modal isOpen={state} close={close} data-testid="add-address-modal">
+      <Modal isOpen={state} close={closeModal} data-testid="add-address-modal">
         <Modal.Title>
           <Heading className="mb-2">Add address</Heading>
         </Modal.Title>
@@ -149,7 +139,7 @@ const AddAddress = ({
               <Button
                 type="reset"
                 variant="secondary"
-                onClick={close}
+                onClick={closeModal}
                 className="h-10"
                 data-testid="cancel-button"
               >
