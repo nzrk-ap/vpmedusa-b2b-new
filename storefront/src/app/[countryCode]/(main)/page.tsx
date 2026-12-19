@@ -7,7 +7,7 @@ import { getStrapiCategories } from "@lib/data/strapi"
 import { notFound } from "next/navigation"
 
 export const metadata: Metadata = {
-  title: "Electrica Shop | Головна",
+  title: "ЕлектроПро | Головна",
   description: "Найкращі електротовари Schneider Electric та інших брендів.",
 }
 
@@ -23,14 +23,9 @@ export default async function HomePage(props: { params: Promise<{ countryCode: s
   ])
 
   return (
-    <>
-      {/* Банер + бічне меню з категоріями */}
+    <div className="content-container py-6 md:py-8">
       <Hero categories={categories} />
-
-      {/* Рекомендовані товари */}
-      <div className="porto-container py-8">
-        <FeaturedProducts region={region} collections={collections} />
-      </div>
-    </>
+      <FeaturedProducts region={region} collections={collections} />
+    </div>
   )
 }

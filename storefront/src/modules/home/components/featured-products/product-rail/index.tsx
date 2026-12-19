@@ -1,7 +1,5 @@
 import { listProducts } from "@lib/data/products"
-import { HttpTypes } from "@medusajs/types"
-import { Text } from "@medusajs/ui"
-
+import type { HttpTypes } from "@medusajs/types"
 import InteractiveLink from "@modules/common/components/interactive-link"
 import ProductPreview from "@modules/products/components/product-preview"
 
@@ -13,35 +11,32 @@ export default async function ProductRail({
   region: HttpTypes.StoreRegion
 }) {
   const {
-    response: { products: pricedProducts },
+    response: { products },
   } = await listProducts({
     regionId: region.id,
     queryParams: {
       collection_id: collection.id,
-      fields: "*variants.calculated_price",
     },
   })
 
-  if (!pricedProducts) {
-    return null
-  }
+  if (!products.length) return null
 
+  const headingId = `collection-${collection.id}`
   return (
-    <div className="content-container py-12 small:py-24">
-      <div className="flex justify-between mb-8">
-        <Text className="txt-xlarge">{collection.title}</Text>
+    <section aria-labelledby={headingId} className="mt-8 border-t border-gray-200 pt-5">
+      <div className="mb-4 flex flex-wrap items-baseline justify-between gap-3">
+        <h2 id={headingId} className="min-w-0 break-words text-xl font-bold">{collection.title}</h2>
         <InteractiveLink href={`/collections/${collection.handle}`}>
-          View all
+          Переглянути всі
         </InteractiveLink>
       </div>
-      <ul className="grid grid-cols-2 small:grid-cols-3 gap-x-6 gap-y-24 small:gap-y-36">
-        {pricedProducts &&
-          pricedProducts.map((product) => (
-            <li key={product.id}>
-              <ProductPreview product={product} region={region} isFeatured />
-            </li>
-          ))}
+      <ul className="grid grid-cols-2 gap-3 md:gap-5 lg:grid-cols-3">
+        {products.map(product => (
+          <li key={product.id} className="min-w-0">
+            <ProductPreview product={product} region={region} />
+          </li>
+        ))}
       </ul>
-    </div>
+    </section>
   )
 }
