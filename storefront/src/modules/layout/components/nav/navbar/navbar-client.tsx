@@ -27,7 +27,7 @@ export default function NavbarClient({ categories, children }: Props) {
   }
 
   return (
-    <nav className="sticky top-0 z-[100] w-full bg-[#0155b5] shadow-md border-b border-[#014a9c]">
+    <nav className="storefront-navbar sticky top-0 z-[100] w-full bg-[#0155b5] shadow-md border-b border-[#014a9c]">
       <div className="porto-container flex items-stretch justify-between h-[55px] p-0">
 
         {/* ЛІВА: Каталог + мегаменю */}
@@ -54,7 +54,7 @@ export default function NavbarClient({ categories, children }: Props) {
 
             {/* МЕГАМЕНЮ */}
             {menuOpen && (
-              <div className="absolute top-full left-0 z-50 bg-white shadow-2xl border border-gray-200 rounded-b-lg min-w-[600px] p-6">
+              <div className="storefront-navbar-menu absolute top-full left-0 z-50 bg-white shadow-2xl border border-gray-200 rounded-b-lg min-w-[600px] p-6">
                 <div className="grid grid-cols-2 gap-x-8 gap-y-1">
                   {roots.map((root) => {
                     const kids = childrenBySlug[root.slug] || []

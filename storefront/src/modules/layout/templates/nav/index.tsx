@@ -5,7 +5,7 @@ import Navbar from "../../components/nav/navbar"
 export default function Nav() {
     return (
         <>
-            <header className="w-full bg-white">
+            <header className="storefront-header w-full bg-white">
                 <TopBar />
                 <MainHeader />
             </header>
