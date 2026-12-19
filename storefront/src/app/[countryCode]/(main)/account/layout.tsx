@@ -1,7 +1,4 @@
-import Footer from "@modules/layout/templates/footer"
-import Nav from "@modules/layout/templates/nav"
-
-export default async function PageLayout({
+export default function AccountLayout({
   children,
   dashboard,
   login,
@@ -10,15 +7,5 @@ export default async function PageLayout({
   dashboard: React.ReactNode
   login: React.ReactNode
 }) {
-  return (
-    <>
-      <Nav />
-      <main className="relative bg-[#fff]">
-        {children}
-        {dashboard}
-        {login}
-      </main>
-      <Footer />
-    </>
-  )
+  return <section className="relative bg-white">{children}{dashboard}{login}</section>
 }
