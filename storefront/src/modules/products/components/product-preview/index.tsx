@@ -39,28 +39,28 @@ export default function ProductPreview({
     const inStock = !manageInventory || qty === null || qty > 0
 
     return (
-      <div className="flex items-center border-b border-ui-border-base hover:bg-blue-50/40 even:bg-gray-50/60 transition-colors gap-x-4 px-3 min-h-[52px] group">
+      <div className="catalog-price-row group">
         <LocalizedClientLink
           href={`/products/${product.handle}`}
-          className="flex items-center flex-1 min-w-0 gap-x-4 py-2"
+          className="catalog-price-link"
         >
           {/* Артикул — більший і виділений (чорний, не синій) */}
-          <div className="w-[110px] shrink-0">
+          <div className="catalog-price-sku">
             <span className="text-[13px] font-bold text-gray-900 tracking-tight">{sku}</span>
           </div>
 
           {/* Фото + назва */}
-          <div className="w-9 h-9 shrink-0 bg-ui-bg-subtle rounded overflow-hidden relative border border-ui-border-base">
+          <div className="catalog-price-photo relative h-9 w-9 bg-ui-bg-subtle rounded overflow-hidden relative border border-ui-border-base">
             <Thumbnail thumbnail={imageUrl} size="square" />
           </div>
-          <div className="flex-1 min-w-0">
-            <span className="text-[12.5px] font-medium text-ui-fg-base truncate block font-sans group-hover:text-blue-700">
+          <div className="catalog-price-name">
+            <span className="block text-[12.5px] font-medium text-ui-fg-base font-sans group-hover:text-blue-700">
               {cleanTitle}
             </span>
           </div>
 
           {/* Статус наявності */}
-          <div className="w-[130px] shrink-0 text-[12px] font-semibold">
+          <div className="catalog-price-stock text-xs font-semibold">
             {inStock ? (
               <span className="text-emerald-600">В наявності</span>
             ) : (
@@ -69,8 +69,8 @@ export default function ProductPreview({
           </div>
 
           {/* Ціна */}
-          <div className="text-right shrink-0 min-w-[90px]">
-            {variant0 && <PreviewPrice product={product} variant={variant0} />}
+          <div className="catalog-price-amount">
+            {variant0 && variantPrice ? <PreviewPrice product={product} variant={variant0} /> : <span className="text-xs text-gray-600">Ціну уточнюйте</span>}
           </div>
         </LocalizedClientLink>
 
@@ -96,11 +96,11 @@ export default function ProductPreview({
             <Thumbnail thumbnail={imageUrl} size="square" />
           </div>
           <div className="flex-1 flex flex-col justify-center min-w-0">
-            <span className="text-[10px] text-ui-fg-muted uppercase font-bold tracking-widest">{sku}</span>
+            <span className="break-words text-[10px] text-ui-fg-muted uppercase font-bold tracking-widest">{sku}</span>
             {(brand || series) && (
               <span className="text-[10px] text-ui-fg-muted">{[brand, series].filter(Boolean).join(" / ")}</span>
             )}
-            <h3 className="text-sm font-bold text-ui-fg-base group-hover:text-blue-600 uppercase line-clamp-2 font-sans">
+            <h3 className="break-words text-sm font-bold text-ui-fg-base group-hover:text-blue-600 uppercase line-clamp-2 font-sans">
               {cleanTitle}
             </h3>
             <div className="mt-2 text-blue-700 font-bold text-sm">
@@ -122,7 +122,7 @@ export default function ProductPreview({
 
         <div className="flex flex-col justify-between flex-1">
           <div className="flex flex-col gap-y-1">
-            <span className="text-[10px] text-ui-fg-muted uppercase font-mono tracking-tight">{sku}</span>
+            <span className="break-words text-[10px] text-ui-fg-muted uppercase font-mono tracking-tight">{sku}</span>
             {(brand || series) && (
               <span className="text-[10px] text-ui-fg-muted">{[brand, series].filter(Boolean).join(" · ")}</span>
             )}
@@ -131,9 +131,9 @@ export default function ProductPreview({
             </span>
           </div>
 
-          <div className="flex items-center justify-between mt-4 border-t border-ui-border-base pt-2">
+          <div className="mt-4 flex flex-wrap items-center justify-between gap-1 border-t border-ui-border-base pt-2">
             <span className="text-[10px] text-ui-fg-muted uppercase font-bold font-sans">Ціна</span>
-            <div className="text-sm font-bold text-blue-700 font-sans">
+            <div className="min-w-0 max-w-full break-words font-sans text-sm font-bold text-blue-700 [&>div]:max-w-full">
               {variant0 && <PreviewPrice product={product} variant={variant0} />}
             </div>
           </div>

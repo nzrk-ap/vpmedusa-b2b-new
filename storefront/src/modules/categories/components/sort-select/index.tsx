@@ -10,6 +10,7 @@ export default function SortSelect({ sortBy }: { sortBy: string }) {
     const handleChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
         const params = new URLSearchParams(searchParams)
         params.set("sortBy", e.target.value)
+        params.delete("page")
         router.push(`${pathname}?${params.toString()}`, { scroll: false })
     }
 
@@ -17,9 +18,10 @@ export default function SortSelect({ sortBy }: { sortBy: string }) {
         <div className="flex items-center gap-x-2">
             <span className="text-[10px] uppercase text-ui-fg-muted font-bold whitespace-nowrap">Сортувати:</span>
             <select
+                aria-label="Сортування товарів"
                 value={sortBy}
                 onChange={handleChange}
-                className="text-sm font-medium bg-transparent border-none focus:ring-0 cursor-pointer py-0 pr-8 outline-none"
+                className="min-h-10 rounded border border-gray-200 bg-white px-2 text-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#0155b5]"
             >
                 <option value="created_at">Новинки</option>
                 <option value="price_asc">Найдешевші</option>

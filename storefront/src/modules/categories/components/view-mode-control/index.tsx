@@ -18,9 +18,10 @@ export default function ViewModeControl({ currentView }: { currentView: "grid" |
     const inactiveClass = "bg-transparent text-ui-fg-muted"
 
     return (
-        <div className="flex items-center gap-x-2">
+        <div role="group" aria-label="Вигляд каталогу" className="flex items-center gap-x-2">
             {/* Grid */}
             <button
+                type="button" aria-label="Сітка" aria-pressed={currentView === "grid"}
                 onClick={() => setView('grid')}
                 className={`p-2 border rounded transition-colors ${currentView === 'grid' ? activeClass : inactiveClass}`}
             >
@@ -31,6 +32,7 @@ export default function ViewModeControl({ currentView }: { currentView: "grid" |
 
             {/* List */}
             <button
+                type="button" aria-label="Список" aria-pressed={currentView === "list"}
                 onClick={() => setView('list')}
                 className={`p-2 border rounded transition-colors ${currentView === 'list' ? activeClass : inactiveClass}`}
             >
@@ -41,6 +43,7 @@ export default function ViewModeControl({ currentView }: { currentView: "grid" |
 
             {/* Price */}
             <button
+                type="button" aria-label="Прайс-лист" aria-pressed={currentView === "price"}
                 onClick={() => setView('price')}
                 className={`p-2 border rounded transition-colors ${currentView === 'price' ? activeClass : inactiveClass}`}
             >

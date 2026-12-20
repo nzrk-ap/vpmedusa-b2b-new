@@ -6,17 +6,25 @@ export default function ProductToolbar({
     sortBy,
     limit,
     currentView,
+    count,
 }: {
     sortBy: string
-    limit: string
+    limit: number
     currentView: "grid" | "list" | "price"
+    count?: number
 }) {
     return (
-        <div className="flex items-center justify-between border-b border-ui-border-base pb-4 mb-6">
-            {/* Ось твої 3 кнопки перегляду! */}
-            <ViewModeControl currentView={currentView} />
+        <div className="mb-5 flex flex-wrap items-center justify-between gap-3 border-b border-ui-border-base pb-3">
+            <div className="flex flex-wrap items-center gap-3">
+                <ViewModeControl currentView={currentView} />
+                {count !== undefined && (
+                    <span className="text-sm text-gray-600" data-testid="category-product-count">
+                        {count} {count === 1 ? "товар" : "товарів"}
+                    </span>
+                )}
+            </div>
 
-            <div className="flex items-center gap-x-6">
+            <div className="flex flex-wrap items-center gap-3">
                 <SortSelect sortBy={sortBy} />
                 <PageSizeSelect limit={limit} />
             </div>

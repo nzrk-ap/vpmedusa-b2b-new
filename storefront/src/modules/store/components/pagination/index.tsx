@@ -84,7 +84,7 @@ export function Pagination({
   return (
     <div className="flex justify-center w-full mt-12">
       <div
-        className="inline-flex items-center gap-1 bg-white border border-ui-border-base rounded-lg shadow-sm p-1.5"
+        className="inline-flex max-w-full flex-wrap items-center justify-center gap-1 rounded-lg border border-ui-border-base bg-white p-1.5 shadow-sm"
         data-testid={dataTestid}
       >
         <button

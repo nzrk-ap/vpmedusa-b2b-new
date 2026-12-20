@@ -3,12 +3,14 @@
 import { usePathname, useRouter, useSearchParams } from "next/navigation"
 import { useState } from "react"
 import type { CategoryFacets, FacetDimension } from "@lib/util/facets"
+import { getColorHex, needsSwatchBorder } from "@lib/util/color-swatch"
 
 type Props = {
   facets: CategoryFacets
 }
 
 const DIMENSION_LABELS: Record<FacetDimension, string> = {
+  type: "Тип виробу",
   series: "Серія",
   brand: "Бренд",
   color: "Колір",
@@ -16,13 +18,14 @@ const DIMENSION_LABELS: Record<FacetDimension, string> = {
 }
 
 const DIMENSION_PARAM: Record<FacetDimension, string> = {
+  type: "type",
   series: "series",
   brand: "brand",
   color: "color",
   ip_protection: "protection",
 }
 
-const DIMENSIONS: FacetDimension[] = ["series", "brand", "color", "ip_protection"]
+const DIMENSIONS: FacetDimension[] = ["type", "series", "brand", "color", "ip_protection"]
 
 function readActive(searchParams: URLSearchParams, param: string): string[] {
   const raw = searchParams.get(param)
@@ -36,6 +39,7 @@ export default function CategoryFilters({ facets }: Props) {
   const [collapsed, setCollapsed] = useState<Set<FacetDimension>>(new Set())
 
   const activeByDim: Record<FacetDimension, string[]> = {
+    type: readActive(searchParams, DIMENSION_PARAM.type),
     series: readActive(searchParams, DIMENSION_PARAM.series),
     brand: readActive(searchParams, DIMENSION_PARAM.brand),
     color: readActive(searchParams, DIMENSION_PARAM.color),
@@ -82,7 +86,7 @@ export default function CategoryFilters({ facets }: Props) {
   if (visibleDimensions.length === 0) return null
 
   return (
-    <div className="sidebar-widget mt-6">
+    <div className="sidebar-widget">
       <div className="flex items-center justify-between border-b border-gray-200 pb-2 mb-3">
         <h5 className="font-weight-semi-bold text-uppercase tracking-wide text-sm text-gray-800">
           Фільтри
@@ -102,6 +106,8 @@ export default function CategoryFilters({ facets }: Props) {
         return (
           <div key={dim} className="mb-5">
             <button
+              type="button"
+              aria-expanded={!isCollapsed}
               onClick={() => toggleCollapse(dim)}
               className="flex items-center justify-between w-full text-left mb-2"
             >
@@ -127,8 +133,15 @@ export default function CategoryFilters({ facets }: Props) {
                           onChange={() => toggleValue(dim, value)}
                           className="w-4 h-4 border-gray-300 rounded-none accent-[#0155b5] cursor-pointer shrink-0"
                         />
+                        {dim === "color" && (
+                          <span
+                            aria-hidden="true"
+                            style={{ backgroundColor: getColorHex(value) }}
+                            className={`h-3 w-3 shrink-0 rounded-full ${needsSwatchBorder(value) ? "border border-gray-300" : ""}`}
+                          />
+                        )}
                         <span
-                          className={`text-sm truncate ${
+                          className={`min-w-0 break-words text-sm ${
                             checked ? "text-[#0155b5] font-medium" : "text-gray-600"
                           }`}
                         >

@@ -88,7 +88,7 @@ export function ProductResults({
 
   const listClassName =
     viewMode === "grid"
-      ? "grid grid-cols-2 gap-x-4 gap-y-8 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 w-full"
+      ? "grid w-full grid-cols-2 gap-3 small:grid-cols-3 small:gap-5"
       : viewMode === "price"
       ? "flex flex-col w-full border-t border-ui-border-base"
       : "flex flex-col w-full gap-y-4"
@@ -102,9 +102,9 @@ export function ProductResults({
           </p>
         </div>
       ) : (
-        <ul className={listClassName}>
+        <ul className={listClassName} data-testid="catalog-results" data-view={viewMode}>
           {products.map(({ strapiContent, ...product }) => (
-            <li key={product.id}>
+            <li key={product.id} className="min-w-0">
               <ProductPreview region={region} viewMode={viewMode} product={{
                 ...product,
                 thumbnail: strapiContent?.imageUrl || product.thumbnail,

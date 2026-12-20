@@ -1,0 +1,61 @@
+.catalog-price-row {
+    display: grid;
+    gap: .5rem;
+    padding: .5rem;
+    border-bottom: 1px solid #e5e7eb;
+}
+
+.catalog-price-row:hover,
+li:nth-child(even) > .catalog-price-row {
+    background: #f5f8fc;
+}
+
+.catalog-price-link {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, auto);
+    align-items: start;
+    gap: .25rem .75rem;
+    overflow-wrap: anywhere;
+}
+
+.catalog-price-name {
+    grid-column: 1 / -1;
+    grid-row: 2;
+}
+
+.catalog-price-amount {
+    grid-column: 2;
+    grid-row: 1;
+    text-align: right;
+}
+
+.catalog-price-photo {
+    display: none;
+}
+
+.catalog-price-controls {
+    justify-self: end;
+}
+
+@media (min-width: 1024px) {
+    .catalog-price-row {
+        grid-template-columns: minmax(0, 1fr) 9rem;
+        align-items: center;
+        min-height: 3.25rem;
+    }
+
+    .catalog-price-link {
+        grid-template-columns: minmax(0, .9fr) 2.25rem minmax(0, 2fr) minmax(0, .8fr) minmax(0, 1fr);
+        align-items: center;
+    }
+
+    .catalog-price-photo {
+        display: block;
+    }
+
+    .catalog-price-name,
+    .catalog-price-amount {
+        grid-column: auto;
+        grid-row: auto;
+    }
+}
