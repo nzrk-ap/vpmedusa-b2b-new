@@ -8,7 +8,8 @@ import {
 } from "@lib/data/strapi"
 import { computeCategoryFacets, filterSkusByFacets } from "@lib/util/facets"
 import { getRegion } from "@lib/data/regions"
-import PaginatedProducts from "@modules/store/templates/paginated-products"
+import { listCategoryProducts } from "@lib/data/products"
+import { ProductResults, ProductResultsError } from "@modules/store/templates/paginated-products"
 import CategoryFilters from "@modules/categories/components/category-filters"
 import CatalogBreadcrumb from "@modules/categories/components/catalog-breadcrumb"
 import QuickFacetFilters from "@modules/categories/components/quick-facet-filters"
@@ -59,17 +60,18 @@ export default async function CategoryPage(props: Props) {
   const category = await getStrapiCategoryBySlug(slug)
   if (!category) notFound()
 
-  // Отримуємо всі категорії для хлібних крихт (дропдауни дерева категорій)
-  const allCategories = await getStrapiCategories()
+  const catalogData = await (async () => {
+    const allCategories = await getStrapiCategories(true)
+    const allSkus = await getStrapiProductSkusByCategoryTree(slug, allCategories)
+    const strapiMap = await getStrapiProductsBySkus(allSkus, true)
+    return { allCategories, allSkus, strapiMap }
+  })().catch(error => {
+    console.error("STRAPI CATEGORY ERROR:", error)
+    return null
+  })
+  if (!catalogData) return <div className="porto-container py-8"><ProductResultsError /></div>
 
-  // SKU товарів цієї категорії ТА всіх її підкатегорій (бренд, серія, тип...) зі Strapi
-  const allSkus = await getStrapiProductSkusByCategoryTree(slug, allCategories)
-
-  // Контент товарів (для фасетів і фільтрації) — один батч-запит на всі SKU категорії
-  const strapiMap = await getStrapiProductsBySkus(allSkus)
-
-  // Лічильники по кожному фільтру рахуємо від ПОВНОГО набору (до фільтрації),
-  // щоб чекбокси завжди показували "скільки додасться", а не "скільки лишилось"
+  const { allCategories, allSkus, strapiMap } = catalogData
   const facets = computeCategoryFacets(allSkus, strapiMap)
 
   const activeFilters = {
@@ -81,10 +83,20 @@ export default async function CategoryPage(props: Props) {
   }
 
   const skus = filterSkusByFacets(allSkus, strapiMap, activeFilters)
+  const selectedSkus = new Set(skus)
 
-  const page = Number(searchParams.page) || 1
-  const limit = Number(searchParams.limit) || 12
-  const viewMode = searchParams.view || "grid"
+  const requestedPage = Number(searchParams.page)
+  const page = Number.isSafeInteger(requestedPage) && requestedPage > 0 ? requestedPage : 1
+  const requestedLimit = Number(searchParams.limit)
+  const limit = [12, 24, 48].includes(requestedLimit) ? requestedLimit : 12
+  const viewMode = searchParams.view === "list" || searchParams.view === "price" ? searchParams.view : "grid"
+  const sortBy = searchParams.sortBy === "price_asc" || searchParams.sortBy === "price_desc"
+    ? searchParams.sortBy
+    : "created_at"
+  const results = await listCategoryProducts({ skus, countryCode, sortBy, page, limit }).catch(error => {
+    console.error("MEDUSA CATEGORY PRODUCTS ERROR:", error)
+    return null
+  })
 
   return (
     <div className="porto-container py-8">
@@ -106,18 +118,20 @@ export default async function CategoryPage(props: Props) {
 
           <div className="flex items-center justify-between border-b border-ui-border-base pb-4 mb-6">
             <div className="flex items-center gap-4">
-              <ViewModeControl currentView={viewMode as "grid" | "list" | "price"} />
-              <span className="text-xs text-gray-400">
-                {skus.length} {skus.length === 1 ? "товар" : "товарів"}
-              </span>
+              <ViewModeControl currentView={viewMode} />
+              {results && (
+                <span className="text-xs text-gray-400" data-testid="category-product-count">
+                  {results.count} {results.count === 1 ? "товар" : "товарів"}
+                </span>
+              )}
             </div>
             <div className="flex items-center gap-x-6">
-              <SortSelect sortBy={searchParams.sortBy || "created_at"} />
+              <SortSelect sortBy={sortBy} />
               <PageSizeSelect limit={limit} />
             </div>
           </div>
 
-          {skus.length === 0 ? (
+          {!results ? <ProductResultsError /> : skus.length === 0 ? (
             <div className="py-20 text-center border-2 border-dashed border-gray-200 rounded-lg">
               <p className="text-gray-500">
                 {allSkus.length === 0
@@ -126,13 +140,19 @@ export default async function CategoryPage(props: Props) {
               </p>
             </div>
           ) : (
-            <PaginatedProducts
-              sortBy={searchParams.sortBy as any}
+            <ProductResults
+              products={results.products.map(product => {
+                const sku = product.variants?.find(
+                  variant => variant.sku && selectedSkus.has(variant.sku) && strapiMap[variant.sku]
+                )?.sku
+                return { ...product, strapiContent: sku ? strapiMap[sku] : null }
+              })}
+              count={results.count}
               page={page}
-              countryCode={countryCode}
-              skus={skus}
+              region={region}
               limit={limit}
-              viewMode={viewMode as "grid" | "list" | "price"}
+              viewMode={viewMode}
+              showMissingPage
             />
           )}
         </div>
