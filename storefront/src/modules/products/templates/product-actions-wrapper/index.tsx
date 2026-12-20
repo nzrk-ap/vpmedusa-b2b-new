@@ -21,5 +21,5 @@ export default async function ProductActionsWrapper({
     return null
   }
 
-  return <ProductActions key={product.id} product={product} region={region} />
+  return <ProductActions key={product.id} product={product} />
 }

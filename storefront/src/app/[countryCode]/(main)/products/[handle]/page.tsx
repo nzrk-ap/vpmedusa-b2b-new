@@ -3,12 +3,14 @@ import { notFound } from "next/navigation"
 import { listProducts } from "@lib/data/products"
 import { getRegion, listRegions } from "@lib/data/regions"
 import ProductTemplate from "@modules/products/templates"
-import { HttpTypes } from "@medusajs/types"
 import { getStrapiProductBySku, getStrapiCategories, getCategorySlugForSku } from "@lib/data/strapi"
 
 type Props = {
   params: Promise<{ countryCode: string; handle: string }>
-  searchParams: Promise<{ v_id?: string }>
+}
+
+function isImageUrl(url: string | null | undefined): url is string {
+  return !!url && (/^https?:\/\//i.test(url) || /^\/(?!\/)/.test(url))
 }
 
 export async function generateStaticParams() {
@@ -52,14 +54,13 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
   const strapiContent = sku ? await getStrapiProductBySku(sku) : null
 
   return {
-    title: `${strapiContent?.name || product.title} | Electrica Shop`,
+    title: `${strapiContent?.name || product.title} | ЕлектроПро`,
     description: strapiContent?.short_description || strapiContent?.description || product.description || undefined,
   }
 }
 
 export default async function ProductPage(props: Props) {
   const params = await props.params
-  const searchParams = await props.searchParams
   const region = await getRegion(params.countryCode)
   if (!region) notFound()
 
@@ -82,10 +83,8 @@ export default async function ProductPage(props: Props) {
   const allCategories = await getStrapiCategories()
   const leafSlug = sku ? await getCategorySlugForSku(sku) : null
 
-  // Якщо Strapi має фото — використовуємо його, інакше фото з Medusa
-  const images: HttpTypes.StoreProductImage[] = strapiContent?.imageUrl
-    ? [{ id: "strapi-main", url: strapiContent.imageUrl } as any]
-    : product.images || []
+  const images = [...new Set([strapiContent?.imageUrl, ...(product.images ?? []).map(image => image.url)].filter(isImageUrl))]
+  const thumbnail = isImageUrl(product.thumbnail) ? product.thumbnail : undefined
 
   // Передаємо strapiContent в продукт через metadata для доступу в компонентах
   const enrichedProduct = {
@@ -111,6 +110,7 @@ export default async function ProductPage(props: Props) {
       region={region}
       countryCode={params.countryCode}
       images={images}
+      thumbnail={thumbnail}
       allCategories={allCategories}
       leafSlug={leafSlug}
     />
