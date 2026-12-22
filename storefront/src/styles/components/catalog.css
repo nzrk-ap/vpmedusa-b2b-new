@@ -10,6 +10,11 @@ li:nth-child(even) > .catalog-price-row {
     background: #f5f8fc;
 }
 
+.catalog-price-row:has(.offer-controls input:checked) {
+    background: #eaf3ff;
+    box-shadow: inset 3px 0 #0155b5;
+}
+
 .catalog-price-link {
     display: grid;
     grid-template-columns: minmax(0, 1fr) minmax(0, auto);

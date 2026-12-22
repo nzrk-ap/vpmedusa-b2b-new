@@ -20,7 +20,7 @@ export type OfferItem = {
 type OfferContextValue = {
   items: Record<string, OfferItem>
   count: number
-  total: number
+  totals: ReadonlyMap<string, number>
   isSelected: (sku: string) => boolean
   getQty: (sku: string) => number
   toggle: (item: Omit<OfferItem, "qty">, checked: boolean) => void
@@ -100,13 +100,13 @@ export function OfferProvider({ children }: { children: React.ReactNode }) {
   }, [])
 
   const setQty = useCallback((sku: string, qty: number) => {
+    if (!Number.isSafeInteger(qty) || qty < 1) return
     const currentItems = readItems(getItemsSnapshot())
     if (!currentItems[sku]) return
 
-    const safeQty = Math.max(1, Math.floor(qty) || 1)
     writeItems({
       ...currentItems,
-      [sku]: { ...currentItems[sku], qty: safeQty },
+      [sku]: { ...currentItems[sku], qty },
     })
   }, [])
 
@@ -121,18 +121,20 @@ export function OfferProvider({ children }: { children: React.ReactNode }) {
   const isSelected = useCallback((sku: string) => Boolean(items[sku]), [items])
   const getQty = useCallback((sku: string) => items[sku]?.qty || 1, [items])
 
-  const { count, total } = useMemo(() => {
-    const list = Object.values(items)
-    return {
-      count: list.length,
-      total: list.reduce((sum, item) => sum + item.price * item.qty, 0),
+  const { count, totals } = useMemo(() => {
+    const itemsList = Object.values(items)
+    const totals = new Map<string, number>()
+    for (const { currency, price, qty } of itemsList) {
+      const code = currency.toLowerCase()
+      totals.set(code, (totals.get(code) ?? 0) + price * qty)
     }
+    return { count: itemsList.length, totals }
   }, [items])
 
   const value: OfferContextValue = {
     items,
     count,
-    total,
+    totals,
     isSelected,
     getQty,
     toggle,

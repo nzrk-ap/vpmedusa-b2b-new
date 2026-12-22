@@ -1,6 +1,7 @@
 "use client"
 
 import { useOffer } from "@lib/context/offer-context"
+import OfferQuantity from "@modules/store/components/offer-quantity"
 
 export default function PriceRowSelect({
   id,
@@ -20,36 +21,13 @@ export default function PriceRowSelect({
   const qty = getQty(sku)
 
   return (
-    <div className="catalog-price-controls flex items-center gap-2">
-      <div className="flex items-center rounded border border-ui-border-base focus-within:ring-1 focus-within:ring-[#0155b5]">
-        <button
-          type="button"
-          aria-label={`Зменшити кількість ${sku}`}
-          className="h-10 w-9 disabled:opacity-40 small:h-8 small:w-6"
-          disabled={!selected || qty <= 1}
-          onClick={() => setQty(sku, qty - 1)}
-        >
-          −
-        </button>
-        <input
-          type="number"
-          aria-label={`Кількість ${sku}`}
-          min={1}
-          value={qty}
-          disabled={!selected}
-          onChange={event => setQty(sku, Number(event.target.value))}
-          className="h-10 w-10 border-x border-ui-border-base text-center text-xs disabled:opacity-40 small:h-8 small:w-9 [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
-        />
-        <button
-          type="button"
-          aria-label={`Збільшити кількість ${sku}`}
-          className="h-10 w-9 disabled:opacity-40 small:h-8 small:w-6"
-          disabled={!selected}
-          onClick={() => setQty(sku, qty + 1)}
-        >
-          +
-        </button>
-      </div>
+    <div className="catalog-price-controls offer-controls flex items-center gap-2">
+      <OfferQuantity
+        sku={sku}
+        quantity={qty}
+        disabled={!selected}
+        onChange={(quantity) => setQty(sku, quantity)}
+      />
       <label className="flex h-10 w-10 cursor-pointer items-center justify-center small:h-8 small:w-8">
         <input
           type="checkbox"

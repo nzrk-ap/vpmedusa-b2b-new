@@ -1,0 +1,104 @@
+.offer-controls :is(a, button, input):focus-visible {
+    outline: 2px solid #0155b5;
+    outline-offset: 2px;
+}
+
+.offer-button {
+    @apply inline-flex min-h-10 items-center justify-center rounded border border-ui-border-base bg-white px-3 text-sm font-semibold text-ui-fg-base hover:bg-ui-bg-subtle;
+}
+
+.offer-button-primary {
+    @apply border-[#0155b5] bg-[#0155b5] text-white hover:border-[#014a9c] hover:bg-[#014a9c];
+}
+
+.offer-quantity {
+    @apply inline-flex items-center rounded border border-ui-border-base bg-white text-xs tabular-nums;
+}
+
+.offer-quantity button {
+    @apply h-10 w-8 hover:bg-blue-50 disabled:opacity-40 small:h-8 small:w-6;
+}
+
+.offer-quantity input {
+    @apply h-10 w-10 border-x border-ui-border-base bg-white text-center disabled:opacity-40 small:h-8;
+}
+
+.offer-bar {
+    padding-bottom: env(safe-area-inset-bottom);
+}
+
+.offer-table :is(th, td) {
+    @apply border-b border-ui-border-base px-3 py-2 align-middle;
+    overflow-wrap: anywhere;
+}
+
+.offer-table th {
+    @apply bg-ui-bg-subtle text-left text-xs font-semibold text-ui-fg-subtle;
+}
+
+.offer-table :is(.offer-money, .offer-remove) {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+}
+
+.offer-table .offer-qty {
+    text-align: center;
+}
+
+.offer-mobile-label {
+    display: none;
+}
+
+@media screen and (max-width: 767px) {
+    .offer-table,
+    .offer-table tbody {
+        display: block;
+    }
+
+    .offer-table thead {
+        @apply sr-only;
+    }
+
+    .offer-table tbody tr {
+        @apply mb-2 grid items-start gap-2 rounded border border-ui-border-base p-3;
+        grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+    }
+
+    .offer-table td {
+        @apply border-0 p-0;
+    }
+
+    .offer-table .offer-sku,
+    .offer-table .offer-name,
+    .offer-table .offer-remove {
+        grid-column: 1 / -1;
+    }
+
+    .offer-table .offer-name + .offer-money {
+        text-align: left;
+    }
+
+    .offer-mobile-label {
+        @apply mb-1 block text-xs font-medium text-ui-fg-subtle;
+    }
+}
+
+@media print {
+    .storefront-shell:has(.offer-page) > :not(.storefront-main) {
+        display: none !important;
+    }
+
+    .storefront-shell > .storefront-main:has(.offer-page),
+    .offer-page {
+        padding: 0;
+    }
+
+    .offer-table thead {
+        display: table-header-group;
+    }
+
+    .offer-table tr,
+    .offer-summary {
+        break-inside: avoid;
+    }
+}
