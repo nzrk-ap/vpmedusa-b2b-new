@@ -3,7 +3,7 @@
 import { sdk } from "@lib/config"
 import medusaError from "@lib/util/medusa-error"
 import { HttpTypes } from "@medusajs/types"
-import { revalidateTag } from "next/cache"
+import { refresh, revalidateTag, updateTag } from "next/cache"
 import { redirect } from "next/navigation"
 import {
   getAuthHeaders,
@@ -15,6 +15,21 @@ import {
 } from "./cookies"
 import { getRegion } from "./regions"
 import { getLocale } from "@lib/data/locale-actions"
+
+async function refreshCart() {
+  const [cartTag, fulfillmentTag] = await Promise.all([
+    getCacheTag("carts"),
+    getCacheTag("fulfillment"),
+  ])
+  if (cartTag) {
+    updateTag(cartTag)
+  } else {
+    refresh()
+  }
+  if (fulfillmentTag) {
+    updateTag(fulfillmentTag)
+  }
+}
 
 /**
  * Retrieves a cart by its ID. If no ID is provided, it will use the cart ID from the cookies.
@@ -46,7 +61,7 @@ export async function retrieveCart(cartId?: string, fields?: string) {
       },
       headers,
       next,
-      cache: "force-cache",
+      cache: "tags" in next ? "force-cache" : "no-store",
     })
     .then(({ cart }: { cart: HttpTypes.StoreCart }) => cart)
     .catch(() => null)
@@ -76,14 +91,12 @@ export async function getOrSetCart(countryCode: string) {
 
     await setCartId(cart.id)
 
-    const cartCacheTag = await getCacheTag("carts")
-    revalidateTag(cartCacheTag)
+    await refreshCart()
   }
 
   if (cart && cart?.region_id !== region.id) {
     await sdk.store.cart.update(cart.id, { region_id: region.id }, {}, headers)
-    const cartCacheTag = await getCacheTag("carts")
-    revalidateTag(cartCacheTag)
+    await refreshCart()
   }
 
   return cart
@@ -147,14 +160,8 @@ export async function addToCart({
       {},
       headers
     )
-    .then(async () => {
-      const cartCacheTag = await getCacheTag("carts")
-      revalidateTag(cartCacheTag)
-
-      const fulfillmentCacheTag = await getCacheTag("fulfillment")
-      revalidateTag(fulfillmentCacheTag)
-    })
     .catch(medusaError)
+  await refreshCart()
 }
 
 export async function updateLineItem({
@@ -166,6 +173,10 @@ export async function updateLineItem({
 }) {
   if (!lineId) {
     throw new Error("Missing lineItem ID when updating line item")
+  }
+
+  if (!Number.isSafeInteger(quantity) || quantity < 1) {
+    throw new Error("Quantity must be a positive integer")
   }
 
   const cartId = await getCartId()
@@ -180,14 +191,8 @@ export async function updateLineItem({
 
   await sdk.store.cart
     .updateLineItem(cartId, lineId, { quantity }, {}, headers)
-    .then(async () => {
-      const cartCacheTag = await getCacheTag("carts")
-      revalidateTag(cartCacheTag)
-
-      const fulfillmentCacheTag = await getCacheTag("fulfillment")
-      revalidateTag(fulfillmentCacheTag)
-    })
     .catch(medusaError)
+  await refreshCart()
 }
 
 export async function deleteLineItem(lineId: string) {
@@ -207,14 +212,8 @@ export async function deleteLineItem(lineId: string) {
 
   await sdk.store.cart
     .deleteLineItem(cartId, lineId, {}, headers)
-    .then(async () => {
-      const cartCacheTag = await getCacheTag("carts")
-      revalidateTag(cartCacheTag)
-
-      const fulfillmentCacheTag = await getCacheTag("fulfillment")
-      revalidateTag(fulfillmentCacheTag)
-    })
     .catch(medusaError)
+  await refreshCart()
 }
 
 export async function setShippingMethod({
@@ -266,16 +265,10 @@ export async function applyPromotions(codes: string[]) {
     ...(await getAuthHeaders()),
   }
 
-  return sdk.store.cart
+  await sdk.store.cart
     .update(cartId, { promo_codes: codes }, {}, headers)
-    .then(async () => {
-      const cartCacheTag = await getCacheTag("carts")
-      revalidateTag(cartCacheTag)
-
-      const fulfillmentCacheTag = await getCacheTag("fulfillment")
-      revalidateTag(fulfillmentCacheTag)
-    })
     .catch(medusaError)
+  await refreshCart()
 }
 
 export async function applyGiftCard(code: string) {

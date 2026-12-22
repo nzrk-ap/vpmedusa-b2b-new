@@ -1,0 +1,109 @@
+.cart-page :is(a, button, input):focus-visible {
+    outline: 2px solid #0155b5;
+    outline-offset: 2px;
+}
+
+.cart-layout {
+    @apply grid gap-6;
+}
+
+@screen lg {
+    .cart-layout {
+        grid-template-columns: minmax(0, 1fr) clamp(18rem, 26vw, 23rem);
+    }
+}
+
+.cart-summary {
+    @apply flex min-w-0 flex-col gap-4 self-start rounded border border-ui-border-base bg-white p-4 sm:p-5;
+}
+
+.cart-summary [data-value] {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+    overflow-wrap: anywhere;
+}
+
+.cart-button {
+    @apply inline-flex min-h-10 items-center justify-center rounded border border-ui-border-base bg-white px-3 text-center text-sm font-semibold text-ui-fg-base hover:bg-ui-bg-subtle;
+}
+
+.cart-button-primary {
+    @apply border-[#0155b5] bg-[#0155b5] text-white hover:border-[#014a9c] hover:bg-[#014a9c];
+}
+
+.cart-line {
+    @apply grid items-start gap-x-3 gap-y-2 border-b border-ui-border-base px-3 py-3;
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+}
+
+.cart-line-header {
+    @apply hidden rounded-t bg-ui-bg-subtle text-xs font-semibold text-ui-fg-subtle lg:grid;
+}
+
+.cart-line-product {
+    @apply col-span-full flex min-w-0 items-center gap-3 lg:col-span-1;
+}
+
+.cart-line-product [data-testid="product-title"] {
+    display: block;
+    height: auto;
+    margin-bottom: 0 !important;
+}
+
+.cart-line-money {
+    @apply min-w-0 text-right tabular-nums;
+    overflow-wrap: anywhere;
+}
+
+.cart-line-unit {
+    @apply text-left lg:text-right;
+}
+
+.cart-line-total [data-testid="product-price"] {
+    @apply font-semibold;
+}
+
+.cart-line-total [data-testid="product-price"],
+.cart-line-total [data-testid="product-original-price"] {
+    display: block;
+    text-align: right;
+}
+
+.cart-line-label {
+    @apply mb-1 block text-xs font-medium text-ui-fg-subtle lg:sr-only;
+}
+
+.cart-line-quantity {
+    @apply text-center lg:text-left;
+}
+
+.cart-quantity {
+    @apply inline-flex items-center rounded border border-ui-border-base bg-white text-sm tabular-nums;
+}
+
+.cart-quantity button {
+    @apply h-10 w-8 hover:bg-blue-50 disabled:opacity-40;
+}
+
+.cart-quantity input {
+    @apply h-10 w-12 border-x border-ui-border-base bg-white text-center disabled:opacity-40;
+}
+
+.cart-quantity-action {
+    @apply mx-auto block min-h-9 rounded px-2 text-xs font-semibold text-[#0155b5] hover:bg-blue-50 disabled:text-ui-fg-muted lg:mx-0;
+}
+
+.cart-line-remove {
+    @apply col-span-full mx-0 justify-self-end text-ui-fg-subtle hover:text-ui-fg-base lg:col-span-1;
+}
+
+.cart-line-error {
+    @apply col-span-full text-sm text-red-700;
+}
+
+@screen lg {
+    .cart-line {
+        @apply items-center;
+        grid-template-columns: minmax(0, 1fr) minmax(4.5rem, 0.4fr) 7.125rem minmax(4.5rem, 0.4fr) 5rem;
+    }
+}

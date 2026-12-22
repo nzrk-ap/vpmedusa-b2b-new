@@ -1,9 +1,9 @@
-import ItemsTemplate from "./items"
 import Summary from "./summary"
 import EmptyCartMessage from "../components/empty-cart-message"
 import SignInPrompt from "../components/sign-in-prompt"
-import Divider from "@modules/common/components/divider"
+import CartLine from "../components/cart-line"
 import { HttpTypes } from "@medusajs/types"
+import LocalizedClientLink from "@modules/common/components/localized-client-link"
 
 const CartTemplate = ({
   cart,
@@ -12,39 +12,49 @@ const CartTemplate = ({
   cart: HttpTypes.StoreCart | null
   customer: HttpTypes.StoreCustomer | null
 }) => {
+  const items = cart?.items
+
   return (
-    <div className="py-12">
-      <div className="content-container" data-testid="cart-container">
-        {cart?.items?.length ? (
-          <div className="grid grid-cols-1 small:grid-cols-[1fr_360px] gap-x-40">
-            <div className="flex flex-col bg-white py-6 gap-y-6">
-              {!customer && (
-                <>
-                  <SignInPrompt />
-                  <Divider />
-                </>
-              )}
-              <ItemsTemplate cart={cart} />
+    <section
+      className="cart-page porto-container py-6 sm:py-10"
+      data-testid="cart-container"
+      aria-labelledby="cart-title"
+    >
+      <h1 id="cart-title" className="mb-5 text-2xl font-bold text-ui-fg-base sm:text-3xl">
+        Кошик
+      </h1>
+      {cart && items?.length ? (
+        <div className="cart-layout">
+          <div className="min-w-0">
+            {!customer && <SignInPrompt />}
+            <div className="cart-line cart-line-header" aria-hidden="true">
+              <span>Товар</span>
+              <span className="text-right">Ціна за шт.</span>
+              <span>Кількість</span>
+              <span className="text-right">Сума</span>
+              <span />
             </div>
-            <div className="relative">
-              <div className="flex flex-col gap-y-8 sticky top-12">
-                {cart && cart.region && (
-                  <>
-                    <div className="bg-white py-6">
-                      <Summary cart={cart as any} />
-                    </div>
-                  </>
-                )}
-              </div>
-            </div>
+            <ul aria-label="Товари в кошику" className="cart-items" role="list">
+              {[...items]
+                .sort(
+                  (a, b) =>
+                    new Date(b.created_at ?? 0).getTime() -
+                    new Date(a.created_at ?? 0).getTime()
+                )
+                .map((item) => (
+                  <CartLine key={item.id} item={item} currencyCode={cart.currency_code} />
+                ))}
+            </ul>
+            <LocalizedClientLink href="/catalog" className="cart-button mt-4">
+              Продовжити покупки
+            </LocalizedClientLink>
           </div>
-        ) : (
-          <div>
-            <EmptyCartMessage />
-          </div>
-        )}
-      </div>
-    </div>
+          <Summary cart={cart} />
+        </div>
+      ) : (
+        <EmptyCartMessage />
+      )}
+    </section>
   )
 }
 
