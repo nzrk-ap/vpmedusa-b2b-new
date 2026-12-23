@@ -5,189 +5,131 @@ import { placeOrder } from "@lib/data/cart"
 import { HttpTypes } from "@medusajs/types"
 import { Button } from "@medusajs/ui"
 import { useElements, useStripe } from "@stripe/react-stripe-js"
-import React, { useState } from "react"
+import { useParams } from "next/navigation"
+import { useRef, useState } from "react"
 import ErrorMessage from "../error-message"
 
-type PaymentButtonProps = {
-  cart: HttpTypes.StoreCart
-  "data-testid": string
-}
+type PaymentSession = NonNullable<NonNullable<HttpTypes.StoreCart["payment_collection"]>["payment_sessions"]>[number]
 
-const PaymentButton: React.FC<PaymentButtonProps> = ({
-  cart,
-  "data-testid": dataTestId,
-}) => {
-  const notReady =
-    !cart ||
-    !cart.shipping_address ||
-    !cart.billing_address ||
-    !cart.email ||
-    (cart.shipping_methods?.length ?? 0) < 1
-
-  const paymentSession = cart.payment_collection?.payment_sessions?.[0]
-
-  switch (true) {
-    case isStripeLike(paymentSession?.provider_id):
-      return (
-        <StripePaymentButton
-          notReady={notReady}
-          cart={cart}
-          data-testid={dataTestId}
-        />
-      )
-    case isManual(paymentSession?.provider_id):
-      return (
-        <ManualTestPaymentButton notReady={notReady} data-testid={dataTestId} />
-      )
-    default:
-      return <Button disabled>Select a payment method</Button>
-  }
-}
-
-const StripePaymentButton = ({
-  cart,
-  notReady,
-  "data-testid": dataTestId,
-}: {
-  cart: HttpTypes.StoreCart
-  notReady: boolean
-  "data-testid"?: string
-}) => {
-  const [submitting, setSubmitting] = useState(false)
-  const [errorMessage, setErrorMessage] = useState<string | null>(null)
-
-  const onPaymentCompleted = async () => {
-    await placeOrder()
-      .catch((err) => {
-        setErrorMessage(err.message)
-      })
-      .finally(() => {
-        setSubmitting(false)
-      })
-  }
-
-  const stripe = useStripe()
-  const elements = useElements()
-  const card = elements?.getElement("card")
-
+export default function PaymentButton({ cart }: { cart: HttpTypes.StoreCart }) {
   const session = cart.payment_collection?.payment_sessions?.find(
-    (s) => s.status === "pending"
+    (payment) => payment.status === "pending"
   )
 
-  const disabled = !stripe || !elements ? true : false
-
-  const handlePayment = async () => {
-    setSubmitting(true)
-
-    if (!stripe || !elements || !card || !cart) {
-      setSubmitting(false)
-      return
-    }
-
-    await stripe
-      .confirmCardPayment(session?.data.client_secret as string, {
-        payment_method: {
-          card: card,
-          billing_details: {
-            name:
-              cart.billing_address?.first_name +
-              " " +
-              cart.billing_address?.last_name,
-            address: {
-              city: cart.billing_address?.city ?? undefined,
-              country: cart.billing_address?.country_code ?? undefined,
-              line1: cart.billing_address?.address_1 ?? undefined,
-              line2: cart.billing_address?.address_2 ?? undefined,
-              postal_code: cart.billing_address?.postal_code ?? undefined,
-              state: cart.billing_address?.province ?? undefined,
-            },
-            email: cart.email,
-            phone: cart.billing_address?.phone ?? undefined,
-          },
-        },
-      })
-      .then(({ error, paymentIntent }) => {
-        if (error) {
-          const pi = error.payment_intent
-
-          if (
-            (pi && pi.status === "requires_capture") ||
-            (pi && pi.status === "succeeded")
-          ) {
-            onPaymentCompleted()
-          }
-
-          setErrorMessage(error.message || null)
-          return
-        }
-
-        if (
-          (paymentIntent && paymentIntent.status === "requires_capture") ||
-          paymentIntent.status === "succeeded"
-        ) {
-          return onPaymentCompleted()
-        }
-
-        return
-      })
+  if (session && isStripeLike(session.provider_id) && cart.total !== 0) {
+    return <StripePaymentButton cart={cart} session={session} />
   }
-
-  return (
-    <>
-      <Button
-        disabled={disabled || notReady}
-        onClick={handlePayment}
-        size="large"
-        isLoading={submitting}
-        data-testid={dataTestId}
-      >
-        Place order
-      </Button>
-      <ErrorMessage
-        error={errorMessage}
-        data-testid="stripe-payment-error-message"
-      />
-    </>
-  )
+  if (cart.total === 0 || isManual(session?.provider_id)) {
+    return <PlaceOrderButton errorTestId="manual-payment-error-message" />
+  }
+  return <ErrorMessage error="Виберіть доступний спосіб оплати." />
 }
 
-const ManualTestPaymentButton = ({ notReady }: { notReady: boolean }) => {
-  const [submitting, setSubmitting] = useState(false)
-  const [errorMessage, setErrorMessage] = useState<string | null>(null)
+function PlaceOrderButton({
+  authorize,
+  disabled,
+  errorTestId,
+}: {
+  authorize?: () => Promise<string | undefined>
+  disabled?: boolean
+  errorTestId: string
+}) {
+  const { countryCode } = useParams<{ countryCode: string }>()
+  const inFlight = useRef(false)
+  const [pending, setPending] = useState(false)
+  const [error, setError] = useState<string>()
 
-  const onPaymentCompleted = async () => {
-    await placeOrder()
-      .catch((err) => {
-        setErrorMessage(err.message)
-      })
-      .finally(() => {
-        setSubmitting(false)
-      })
-  }
+  async function submit() {
+    if (inFlight.current) return
+    inFlight.current = true
+    setPending(true)
+    setError(undefined)
 
-  const handlePayment = () => {
-    setSubmitting(true)
-
-    onPaymentCompleted()
+    try {
+      const paymentError = await authorize?.()
+      if (paymentError) {
+        setError(paymentError)
+        return
+      }
+      const result = await placeOrder(countryCode)
+      setError(result?.error)
+    } catch {
+      setError("Не вдалося оформити замовлення. Спробуйте ще раз.")
+    } finally {
+      inFlight.current = false
+      setPending(false)
+    }
   }
 
   return (
     <>
       <Button
-        disabled={notReady}
-        isLoading={submitting}
-        onClick={handlePayment}
-        size="large"
+        type="button"
+        className="checkout-action"
+        disabled={disabled || pending}
+        isLoading={pending}
+        onClick={submit}
         data-testid="submit-order-button"
       >
-        Place order
+        Підтвердити замовлення
       </Button>
-      <ErrorMessage
-        error={errorMessage}
-        data-testid="manual-payment-error-message"
-      />
+      <ErrorMessage error={error} data-testid={errorTestId} />
     </>
   )
 }
 
-export default PaymentButton
+function StripePaymentButton({
+  cart,
+  session,
+}: {
+  cart: HttpTypes.StoreCart
+  session: PaymentSession
+}) {
+  const stripe = useStripe()
+  const elements = useElements()
+  const authorized = useRef(false)
+  const billing = cart.billing_address
+
+  async function authorize() {
+    if (authorized.current) return
+
+    const card = elements?.getElement("card")
+    const secret = session.data.client_secret
+    if (!stripe || !card || typeof secret !== "string") {
+      return "Платіжні дані недоступні. Поверніться до кроку оплати."
+    }
+
+    const { error, paymentIntent } = await stripe.confirmCardPayment(secret, {
+      payment_method: {
+        card,
+        billing_details: {
+          name: [billing?.first_name, billing?.last_name].filter(Boolean).join(" "),
+          address: {
+            city: billing?.city ?? undefined,
+            country: billing?.country_code ?? undefined,
+            line1: billing?.address_1 ?? undefined,
+            line2: billing?.address_2 ?? undefined,
+            postal_code: billing?.postal_code ?? undefined,
+            state: billing?.province ?? undefined,
+          },
+          email: cart.email,
+          phone: billing?.phone ?? undefined,
+        },
+      },
+    })
+    const status = (paymentIntent ?? error?.payment_intent)?.status
+    if (status === "requires_capture" || status === "succeeded") {
+      authorized.current = true
+      return
+    }
+    return error?.message || "Не вдалося підтвердити оплату. Спробуйте ще раз."
+  }
+
+  return (
+    <PlaceOrderButton
+      authorize={authorize}
+      disabled={!stripe || !elements}
+      errorTestId="stripe-payment-error-message"
+    />
+  )
+}

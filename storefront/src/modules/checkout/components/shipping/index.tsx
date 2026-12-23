@@ -8,7 +8,6 @@ import { CheckCircleSolid, Loader } from "@medusajs/icons"
 import { HttpTypes } from "@medusajs/types"
 import { Button, clx, Heading, Text } from "@medusajs/ui"
 import ErrorMessage from "@modules/checkout/components/error-message"
-import Divider from "@modules/common/components/divider"
 import MedusaRadio from "@modules/common/components/radio"
 import { usePathname, useRouter, useSearchParams } from "next/navigation"
 import { useEffect, useMemo, useState } from "react"
@@ -18,10 +17,16 @@ const PICKUP_OPTION_OFF = "__PICKUP_OFF"
 
 type ShippingProps = {
   cart: HttpTypes.StoreCart
-  availableShippingMethods: HttpTypes.StoreCartShippingOption[] | null
+  availableShippingMethods: HttpTypes.StoreCartShippingOptionWithServiceZone[] | null
 }
 
-function formatAddress(address: HttpTypes.StoreCartAddress) {
+function formatAddress(address?: {
+  address_1?: string | null
+  address_2?: string | null
+  postal_code?: string | null
+  city?: string | null
+  country_code?: string | null
+}) {
   if (!address) {
     return ""
   }
@@ -90,6 +95,12 @@ const Shipping: React.FC<ShippingProps> = ({
   )
     ? PICKUP_OPTION_ON
     : PICKUP_OPTION_OFF
+  const canShip = _shippingMethods?.some((option) => (
+    !option.insufficient_inventory &&
+    (option.price_type !== "calculated" || isLoadingPrices || typeof calculatedPricesMap[option.id] === "number")
+  ))
+  const canPickup = _pickupMethods?.some((option) => !option.insufficient_inventory)
+  const confirmedOption = cart.shipping_methods?.at(-1)?.shipping_option_id
 
   useEffect(() => {
     let cancelled = false
@@ -137,20 +148,17 @@ const Shipping: React.FC<ShippingProps> = ({
   const handleSetShippingMethod = async (
     id: string
   ) => {
+    if (isLoading || id === confirmedOption) return
     setError(null)
 
-    let currentId: string | null = null
+    const previousId = shippingMethodId
     setIsLoading(true)
-    setShippingMethodId((prev) => {
-      currentId = prev
-      return id
-    })
+    setShippingMethodId(id)
 
     await setShippingMethod({ cartId: cart.id, shippingMethodId: id })
-      .catch((err) => {
-        setShippingMethodId(currentId)
-
-        setError(err.message)
+      .catch(() => {
+        setShippingMethodId(previousId)
+        setError("Не вдалося вибрати спосіб доставки. Спробуйте ще раз.")
       })
       .finally(() => {
         setIsLoading(false)
@@ -158,10 +166,11 @@ const Shipping: React.FC<ShippingProps> = ({
   }
 
   return (
-    <div className="bg-white">
-      <div className="flex flex-row items-center justify-between mb-6">
+    <section className="checkout-panel" aria-labelledby="checkout-delivery" aria-current={isOpen ? "step" : undefined}>
+      <div className="checkout-step-heading last:mb-0">
         <Heading
           level="h2"
+          id="checkout-delivery"
           className={clx(
             "flex flex-row text-3xl-regular gap-x-2 items-baseline",
             {
@@ -170,7 +179,7 @@ const Shipping: React.FC<ShippingProps> = ({
             }
           )}
         >
-          Delivery
+          2. Доставка
           {!isOpen && (cart.shipping_methods?.length ?? 0) > 0 && (
             <CheckCircleSolid />
           )}
@@ -182,10 +191,10 @@ const Shipping: React.FC<ShippingProps> = ({
             <Text>
               <button
                 onClick={handleEdit}
-                className="text-ui-fg-interactive hover:text-ui-fg-interactive-hover"
+                type="button" className="checkout-edit"
                 data-testid="edit-delivery-button"
               >
-                Edit
+                Змінити
               </button>
             </Text>
           )}
@@ -195,16 +204,18 @@ const Shipping: React.FC<ShippingProps> = ({
           <div className="grid">
             <div className="flex flex-col">
               <span className="font-medium txt-medium text-ui-fg-base">
-                Shipping method
+                Спосіб доставки
               </span>
               <span className="mb-4 text-ui-fg-muted txt-medium">
-                How would you like you order delivered
+                Виберіть доставку або самовивіз.
               </span>
             </div>
             <div data-testid="delivery-options-container">
               <div className="pb-8 md:pt-0 pt-2">
                 {hasPickupOptions && (
                   <RadioGroup
+                    aria-label="Самовивіз"
+                    disabled={isLoading || !canPickup}
                     value={showPickupOptions}
                     onChange={(value) => {
                       const id = _pickupMethods.find(
@@ -220,7 +231,7 @@ const Shipping: React.FC<ShippingProps> = ({
                       value={PICKUP_OPTION_ON}
                       data-testid="delivery-option-radio"
                       className={clx(
-                        "flex items-center justify-between text-small-regular cursor-pointer py-4 border rounded-rounded px-8 mb-2 hover:shadow-borders-interactive-with-active",
+                        "flex items-center justify-between text-small-regular cursor-pointer py-3 border rounded-rounded px-3 mb-2 hover:shadow-borders-interactive-with-active",
                         {
                           "border-ui-border-interactive":
                             showPickupOptions === PICKUP_OPTION_ON,
@@ -232,7 +243,7 @@ const Shipping: React.FC<ShippingProps> = ({
                           checked={showPickupOptions === PICKUP_OPTION_ON}
                         />
                         <span className="text-base-regular">
-                          Pick up your order
+                          Самовивіз
                         </span>
                       </div>
                       <span className="justify-self-end text-ui-fg-base">
@@ -242,6 +253,8 @@ const Shipping: React.FC<ShippingProps> = ({
                   </RadioGroup>
                 )}
                 <RadioGroup
+                  aria-label="Доставка"
+                  disabled={isLoading}
                   value={shippingMethodId}
                   onChange={(v) => {
                     if (v) {
@@ -250,10 +263,9 @@ const Shipping: React.FC<ShippingProps> = ({
                   }}
                 >
                   {_shippingMethods?.map((option) => {
-                    const isDisabled =
-                      option.price_type === "calculated" &&
-                      !isLoadingPrices &&
-                      typeof calculatedPricesMap[option.id] !== "number"
+                    const isDisabled = option.insufficient_inventory ||
+                      (option.price_type === "calculated" &&
+                        typeof calculatedPricesMap[option.id] !== "number")
 
                     return (
                       <Radio
@@ -262,7 +274,7 @@ const Shipping: React.FC<ShippingProps> = ({
                         data-testid="delivery-option-radio"
                         disabled={isDisabled}
                         className={clx(
-                          "flex items-center justify-between text-small-regular cursor-pointer py-4 border rounded-rounded px-8 mb-2 hover:shadow-borders-interactive-with-active",
+                          "flex items-center justify-between text-small-regular cursor-pointer py-3 border rounded-rounded px-3 mb-2 hover:shadow-borders-interactive-with-active",
                           {
                             "border-ui-border-interactive":
                               option.id === shippingMethodId,
@@ -285,7 +297,7 @@ const Shipping: React.FC<ShippingProps> = ({
                               amount: option.amount!,
                               currency_code: cart?.currency_code,
                             })
-                          ) : calculatedPricesMap[option.id] ? (
+                          ) : typeof calculatedPricesMap[option.id] === "number" ? (
                             convertToLocale({
                               amount: calculatedPricesMap[option.id],
                               currency_code: cart?.currency_code,
@@ -308,15 +320,17 @@ const Shipping: React.FC<ShippingProps> = ({
             <div className="grid">
               <div className="flex flex-col">
                 <span className="font-medium txt-medium text-ui-fg-base">
-                  Store
+                  Пункт самовивозу
                 </span>
                 <span className="mb-4 text-ui-fg-muted txt-medium">
-                  Choose a store near you
+                  Виберіть пункт отримання.
                 </span>
               </div>
               <div data-testid="delivery-options-container">
                 <div className="pb-8 md:pt-0 pt-2">
                   <RadioGroup
+                    aria-label="Пункти самовивозу"
+                    disabled={isLoading}
                     value={shippingMethodId}
                     onChange={(v) => {
                       if (v) {
@@ -332,7 +346,7 @@ const Shipping: React.FC<ShippingProps> = ({
                           disabled={option.insufficient_inventory}
                           data-testid="delivery-option-radio"
                           className={clx(
-                            "flex items-center justify-between text-small-regular cursor-pointer py-4 border rounded-rounded px-8 mb-2 hover:shadow-borders-interactive-with-active",
+                            "flex items-center justify-between text-small-regular cursor-pointer py-3 border rounded-rounded px-3 mb-2 hover:shadow-borders-interactive-with-active",
                             {
                               "border-ui-border-interactive":
                                 option.id === shippingMethodId,
@@ -374,18 +388,18 @@ const Shipping: React.FC<ShippingProps> = ({
 
           <div>
             <ErrorMessage
-              error={error}
+              error={error || (!canShip && !canPickup ? "Способи доставки для цієї адреси наразі недоступні." : null)}
               data-testid="delivery-option-error-message"
             />
             <Button
               size="large"
-              className="mt"
+              className="checkout-action"
               onClick={handleSubmit}
               isLoading={isLoading}
-              disabled={!cart.shipping_methods?.[0]}
+              disabled={isLoading || !availableShippingMethods?.some((option) => option.id === confirmedOption && !option.insufficient_inventory)}
               data-testid="submit-delivery-option-button"
             >
-              Continue to payment
+              Перейти до оплати
             </Button>
           </div>
         </>
@@ -393,9 +407,9 @@ const Shipping: React.FC<ShippingProps> = ({
         <div>
           <div className="text-small-regular">
             {cart && (cart.shipping_methods?.length ?? 0) > 0 && (
-              <div className="flex flex-col w-1/3">
+              <div className="min-w-0">
                 <Text className="txt-medium-plus text-ui-fg-base mb-1">
-                  Method
+                  Спосіб доставки
                 </Text>
                 <Text className="txt-medium text-ui-fg-subtle">
                   {cart.shipping_methods!.at(-1)!.name}{" "}
@@ -409,8 +423,7 @@ const Shipping: React.FC<ShippingProps> = ({
           </div>
         </div>
       )}
-      <Divider className="mt-8" />
-    </div>
+    </section>
   )
 }
 

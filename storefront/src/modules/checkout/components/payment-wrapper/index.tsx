@@ -31,6 +31,8 @@ const PaymentWrapper: React.FC<PaymentWrapperProps> = ({ cart, children }) => {
   if (
     isStripeLike(paymentSession?.provider_id) &&
     paymentSession &&
+    typeof paymentSession.data?.client_secret === "string" &&
+    paymentSession.data.client_secret &&
     stripePromise
   ) {
     return (
