@@ -1,0 +1,70 @@
+:is(.account-page, .account-dialog) :is(a, button, input, select):focus-visible {
+    outline: 2px solid #0155b5;
+    outline-offset: 2px;
+}
+
+.account-layout,
+.account-auth {
+    @apply grid items-start gap-5;
+}
+
+.account-auth {
+    @apply max-w-4xl;
+}
+
+@screen lg {
+    .account-layout {
+        grid-template-columns: 14rem minmax(0, 1fr);
+    }
+
+    .account-auth {
+        grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+    }
+}
+
+.account-panel {
+    @apply min-w-0 rounded border border-ui-border-base bg-white p-4 sm:p-5;
+    overflow-wrap: anywhere;
+}
+
+.account-title {
+    @apply mb-4 text-2xl font-bold text-ui-fg-base;
+}
+
+.account-nav {
+    @apply p-2;
+}
+
+.account-nav-link {
+    @apply flex min-h-10 items-center rounded px-2.5 text-left text-sm font-medium hover:bg-ui-bg-subtle lg:w-full;
+}
+
+.account-nav-link[aria-current="page"] {
+    @apply bg-blue-50 font-semibold text-[#0155b5];
+}
+
+.account-primary {
+    @apply min-h-10 w-full whitespace-normal text-white sm:w-auto;
+    background-color: #0155b5;
+}
+
+.account-primary:enabled:hover {
+    background-color: #014a9c;
+}
+
+.account-secondary {
+    @apply inline-flex min-h-10 items-center justify-center rounded border border-ui-border-base bg-white px-3 text-sm font-semibold text-ui-fg-base hover:bg-ui-bg-subtle;
+}
+
+.account-link {
+    @apply text-[#0155b5] underline underline-offset-2;
+}
+
+.account-dialog {
+    overflow-y: auto;
+    overflow-wrap: anywhere;
+}
+
+.account-address-grid {
+    @apply grid gap-3 sm:grid-cols-2;
+}

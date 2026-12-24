@@ -1,37 +1,21 @@
-import { Metadata } from "next"
-import { notFound } from "next/navigation"
-
-import AddressBook from "@modules/account/components/address-book"
-
-import { getRegion } from "@lib/data/regions"
 import { retrieveCustomer } from "@lib/data/customer"
+import { getRegion } from "@lib/data/regions"
+import AddressBook from "@modules/account/components/address-book"
+import { Metadata } from "next"
+import { notFound, redirect } from "next/navigation"
 
-export const metadata: Metadata = {
-  title: "Addresses",
-  description: "View your addresses",
-}
+export const metadata: Metadata = { title: "Збережені адреси" }
 
-export default async function Addresses(props: {
-  params: Promise<{ countryCode: string }>
-}) {
-  const params = await props.params
-  const { countryCode } = params
+export default async function Addresses({ params }: { params: Promise<{ countryCode: string }> }) {
+  const { countryCode } = await params
   const customer = await retrieveCustomer()
+  if (!customer) redirect(`/${countryCode}/account`)
   const region = await getRegion(countryCode)
-
-  if (!customer || !region) {
-    notFound()
-  }
+  if (!region) notFound()
 
   return (
-    <div className="w-full" data-testid="addresses-page-wrapper">
-      <div className="mb-8 flex flex-col gap-y-4">
-        <h1 className="text-2xl-semi">Shipping Addresses</h1>
-        <p className="text-base-regular">
-          View and update your shipping addresses, you can add as many as you
-          like. Saving your addresses will make them available during checkout.
-        </p>
-      </div>
+    <div data-testid="addresses-page-wrapper">
+      <h1 className="account-title">Збережені адреси</h1>
       <AddressBook customer={customer} region={region} />
     </div>
   )

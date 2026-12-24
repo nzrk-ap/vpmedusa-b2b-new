@@ -10,6 +10,7 @@ type ModalProps = {
   close: () => void
   size?: "small" | "medium" | "large"
   search?: boolean
+  className?: string
   children: React.ReactNode
   'data-testid'?: string
 }
@@ -19,6 +20,7 @@ const Modal = ({
   close,
   size = "medium",
   search = false,
+  className,
   children,
   'data-testid': dataTestId
 }: ModalProps) => {
@@ -60,6 +62,7 @@ const Modal = ({
                 data-testid={dataTestId}
                 className={clx(
                   "flex flex-col justify-start w-full transform p-5 text-left align-middle transition-all max-h-[75vh] h-fit",
+                  className,
                   {
                     "max-w-md": size === "small",
                     "max-w-xl": size === "medium",
@@ -79,14 +82,14 @@ const Modal = ({
   )
 }
 
-const Title: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+const Title: React.FC<{ children: React.ReactNode; closeLabel?: string }> = ({ children, closeLabel = "Close" }) => {
   const { close } = useModal()
 
   return (
     <Dialog.Title className="flex items-center justify-between">
       <div className="text-large-semi">{children}</div>
       <div>
-        <button onClick={close} data-testid="close-modal-button">
+        <button type="button" onClick={close} aria-label={closeLabel} data-testid="close-modal-button">
           <X size={20} />
         </button>
       </div>

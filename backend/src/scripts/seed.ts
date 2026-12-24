@@ -9,7 +9,14 @@ import type {
 import { ContainerRegistrationKeys, Modules, ProductStatus } from "@medusajs/framework/utils"
 import { createProductsWorkflow } from "@medusajs/medusa/core-flows"
 
-const demoProducts = [
+type DemoProduct = {
+  id?: string
+  title: string
+  handle: string
+  variants: { color: string; sku: string; uah: number; other: number }[]
+}
+
+const demoProducts: DemoProduct[] = [
   {
     title: "Демо-вимикач",
     handle: "demo-switch",
@@ -31,7 +38,6 @@ const demoProducts = [
 ]
 
 export default async function seedDemoProducts({ container }: ExecArgs) {
-  const logger = container.resolve(ContainerRegistrationKeys.LOGGER)
   const productService = container.resolve<IProductModuleService>(Modules.PRODUCT)
   const existing = await productService.listProducts(
     { handle: demoProducts.map(product => product.handle) },
@@ -40,6 +46,11 @@ export default async function seedDemoProducts({ container }: ExecArgs) {
   const existingHandles = new Set(existing.map(product => product.handle))
   const missing = demoProducts.filter(product => !existingHandles.has(product.handle))
 
+  await publishDemoProducts(container, missing)
+}
+
+export async function publishDemoProducts(container: ExecArgs["container"], missing: DemoProduct[]) {
+  const logger = container.resolve(ContainerRegistrationKeys.LOGGER)
   if (!missing.length) {
     logger.info("Demo products already exist. Nothing to add.")
     return
@@ -69,6 +80,7 @@ export default async function seedDemoProducts({ container }: ExecArgs) {
   await createProductsWorkflow(container).run({
     input: {
       products: missing.map(product => ({
+        id: product.id,
         title: product.title,
         handle: product.handle,
         description: "Демонстраційний товар для перевірки каталогу й кошика.",

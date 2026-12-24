@@ -1,229 +1,68 @@
 "use client"
 
-import React, { useState, useActionState } from "react"
-import { PencilSquare as Edit, Trash } from "@medusajs/icons"
-import { Button, Heading, Text, clx } from "@medusajs/ui"
-
-import useToggleState from "@lib/hooks/use-toggle-state"
-import CountrySelect from "@modules/checkout/components/country-select"
-import Input from "@modules/common/components/input"
-import Modal from "@modules/common/components/modal"
-import Spinner from "@modules/common/icons/spinner"
-import { SubmitButton } from "@modules/checkout/components/submit-button"
+import { deleteCustomerAddress } from "@lib/data/customer"
 import { HttpTypes } from "@medusajs/types"
-import {
-  deleteCustomerAddress,
-  updateCustomerAddress,
-} from "@lib/data/customer"
+import { Button } from "@medusajs/ui"
+import ErrorMessage from "@modules/checkout/components/error-message"
+import Modal from "@modules/common/components/modal"
+import { useState, useTransition } from "react"
+import AddressForm from "./address-form"
 
-type EditAddressProps = {
+export default function EditAddress({ region, address }: {
   region: HttpTypes.StoreRegion
   address: HttpTypes.StoreCustomerAddress
-  isActive?: boolean
-}
+}) {
+  const [editing, setEditing] = useState(false)
+  const [confirming, setConfirming] = useState(false)
+  const [error, setError] = useState<string>()
+  const [pending, startTransition] = useTransition()
+  const cancel = () => {
+    if (!pending) setConfirming(false)
+  }
 
-const EditAddress: React.FC<EditAddressProps> = ({
-  region,
-  address,
-  isActive = false,
-}) => {
-  const [removing, setRemoving] = useState(false)
-  const { state, open, close: closeModal } = useToggleState(false)
-
-  const [formState, formAction] = useActionState(
-    async (previousState: Record<string, unknown>, formData: FormData) => {
-      const result = await updateCustomerAddress(previousState, formData)
-      if (result.success) {
-        closeModal()
+  function remove() {
+    setError(undefined)
+    startTransition(async () => {
+      try {
+        const result = await deleteCustomerAddress(address.id)
+        if (result.success) {
+          setConfirming(false)
+          return
+        }
+      } catch {
+        // Keep the address and allow the user to retry.
       }
-      return result
-    },
-    {
-      success: false,
-      error: null,
-      addressId: address.id,
-    }
-  )
-
-  const removeAddress = async () => {
-    setRemoving(true)
-    await deleteCustomerAddress(address.id)
-    setRemoving(false)
+      setError("Не вдалося видалити адресу. Спробуйте ще раз.")
+    })
   }
 
   return (
-    <>
-      <div
-        className={clx(
-          "border rounded-rounded p-5 min-h-[220px] h-full w-full flex flex-col justify-between transition-colors",
-          {
-            "border-gray-900": isActive,
-          }
-        )}
-        data-testid="address-container"
-      >
-        <div className="flex flex-col">
-          <Heading
-            className="text-left text-base-semi"
-            data-testid="address-name"
-          >
-            {address.first_name} {address.last_name}
-          </Heading>
-          {address.company && (
-            <Text
-              className="txt-compact-small text-ui-fg-base"
-              data-testid="address-company"
-            >
-              {address.company}
-            </Text>
-          )}
-          <Text className="flex flex-col text-left text-base-regular mt-2">
-            <span data-testid="address-address">
-              {address.address_1}
-              {address.address_2 && <span>, {address.address_2}</span>}
-            </span>
-            <span data-testid="address-postal-city">
-              {address.postal_code}, {address.city}
-            </span>
-            <span data-testid="address-province-country">
-              {address.province && `${address.province}, `}
-              {address.country_code?.toUpperCase()}
-            </span>
-          </Text>
-        </div>
-        <div className="flex items-center gap-x-4">
-          <button
-            className="text-small-regular text-ui-fg-base flex items-center gap-x-2"
-            onClick={open}
-            data-testid="address-edit-button"
-          >
-            <Edit />
-            Edit
-          </button>
-          <button
-            className="text-small-regular text-ui-fg-base flex items-center gap-x-2"
-            onClick={removeAddress}
-            data-testid="address-delete-button"
-          >
-            {removing ? <Spinner /> : <Trash />}
-            Remove
-          </button>
-        </div>
+    <article className="account-panel flex flex-col gap-3" data-testid="address-container">
+      <div className="grid gap-1">
+        <h2 className="font-semibold" data-testid="address-name">{address.first_name} {address.last_name}</h2>
+        {address.company && <p className="text-sm" data-testid="address-company">{address.company}</p>}
+        <p className="text-sm text-ui-fg-subtle" data-testid="address-address">{[address.address_1, address.address_2].filter(Boolean).join(", ")}</p>
+        <p className="text-sm text-ui-fg-subtle" data-testid="address-postal-city">{[address.postal_code, address.city].filter(Boolean).join(" ")}</p>
+        <p className="text-sm text-ui-fg-subtle" data-testid="address-province-country">{[address.province, address.country_code?.toUpperCase()].filter(Boolean).join(", ")}</p>
+        {address.is_default_billing && <p className="text-sm text-ui-fg-subtle">Основна платіжна адреса</p>}
+        {address.is_default_shipping && <p className="text-sm text-ui-fg-subtle">Основна адреса доставки</p>}
       </div>
-
-      <Modal isOpen={state} close={closeModal} data-testid="edit-address-modal">
-        <Modal.Title>
-          <Heading className="mb-2">Edit address</Heading>
-        </Modal.Title>
-        <form action={formAction}>
-          <input type="hidden" name="addressId" value={address.id} />
-          <Modal.Body>
-            <div className="grid grid-cols-1 gap-y-2">
-              <div className="grid grid-cols-2 gap-x-2">
-                <Input
-                  label="First name"
-                  name="first_name"
-                  required
-                  autoComplete="given-name"
-                  defaultValue={address.first_name || undefined}
-                  data-testid="first-name-input"
-                />
-                <Input
-                  label="Last name"
-                  name="last_name"
-                  required
-                  autoComplete="family-name"
-                  defaultValue={address.last_name || undefined}
-                  data-testid="last-name-input"
-                />
-              </div>
-              <Input
-                label="Company"
-                name="company"
-                autoComplete="organization"
-                defaultValue={address.company || undefined}
-                data-testid="company-input"
-              />
-              <Input
-                label="Address"
-                name="address_1"
-                required
-                autoComplete="address-line1"
-                defaultValue={address.address_1 || undefined}
-                data-testid="address-1-input"
-              />
-              <Input
-                label="Apartment, suite, etc."
-                name="address_2"
-                autoComplete="address-line2"
-                defaultValue={address.address_2 || undefined}
-                data-testid="address-2-input"
-              />
-              <div className="grid grid-cols-[144px_1fr] gap-x-2">
-                <Input
-                  label="Postal code"
-                  name="postal_code"
-                  required
-                  autoComplete="postal-code"
-                  defaultValue={address.postal_code || undefined}
-                  data-testid="postal-code-input"
-                />
-                <Input
-                  label="City"
-                  name="city"
-                  required
-                  autoComplete="locality"
-                  defaultValue={address.city || undefined}
-                  data-testid="city-input"
-                />
-              </div>
-              <Input
-                label="Province / State"
-                name="province"
-                autoComplete="address-level1"
-                defaultValue={address.province || undefined}
-                data-testid="state-input"
-              />
-              <CountrySelect
-                name="country_code"
-                region={region}
-                required
-                autoComplete="country"
-                defaultValue={address.country_code || undefined}
-                data-testid="country-select"
-              />
-              <Input
-                label="Phone"
-                name="phone"
-                autoComplete="phone"
-                defaultValue={address.phone || undefined}
-                data-testid="phone-input"
-              />
-            </div>
-            {formState.error && (
-              <div className="text-rose-500 text-small-regular py-2">
-                {formState.error}
-              </div>
-            )}
-          </Modal.Body>
-          <Modal.Footer>
-            <div className="flex gap-3 mt-6">
-              <Button
-                type="reset"
-                variant="secondary"
-                onClick={closeModal}
-                className="h-10"
-                data-testid="cancel-button"
-              >
-                Cancel
-              </Button>
-              <SubmitButton data-testid="save-button">Save</SubmitButton>
-            </div>
-          </Modal.Footer>
-        </form>
-      </Modal>
-    </>
+      <div className="mt-auto flex flex-wrap gap-2">
+        <button type="button" className="account-secondary" onClick={() => setEditing(true)} data-testid="address-edit-button">Змінити</button>
+        <button type="button" className="account-secondary text-rose-700" onClick={() => { setError(undefined); setConfirming(true) }} data-testid="address-delete-button">Видалити</button>
+      </div>
+      {editing && <AddressForm region={region} address={address} close={() => setEditing(false)} />}
+      {confirming && (
+        <Modal isOpen close={cancel} size="small" className="account-dialog" data-testid="delete-address-modal">
+          <Modal.Title closeLabel="Закрити">Видалити адресу?</Modal.Title>
+          <p className="mt-3 text-sm text-ui-fg-subtle">{address.address_1}</p>
+          <ErrorMessage error={error} data-testid="address-delete-error" />
+          <div className="mt-4 flex flex-wrap justify-end gap-2">
+            <button type="button" className="account-secondary" disabled={pending} onClick={cancel} data-testid="cancel-delete-address">Скасувати</button>
+            <Button type="button" variant="danger" disabled={pending} isLoading={pending} onClick={remove} data-testid="confirm-delete-address">Видалити</Button>
+          </div>
+        </Modal>
+      )}
+    </article>
   )
 }
-
-export default EditAddress

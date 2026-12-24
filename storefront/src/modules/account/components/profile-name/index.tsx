@@ -1,73 +1,28 @@
 "use client"
 
-import React, { useActionState } from "react";
-
-import Input from "@modules/common/components/input"
-
-import AccountInfo from "../account-info"
-import { HttpTypes } from "@medusajs/types"
 import { updateCustomer } from "@lib/data/customer"
+import { HttpTypes } from "@medusajs/types"
+import Input from "@modules/common/components/input"
+import AccountInfo from "../account-info"
+import { useAccountForm } from "../use-account-form"
 
-type MyInformationProps = {
-  customer: HttpTypes.StoreCustomer
-}
-
-const ProfileName: React.FC<MyInformationProps> = ({ customer }) => {
-  const updateCustomerName = async (
-    _currentState: Record<string, unknown>,
-    formData: FormData
-  ) => {
-    const customer = {
-      first_name: formData.get("first_name") as string,
-      last_name: formData.get("last_name") as string,
-    }
-
-    try {
-      await updateCustomer(customer)
-      return { success: true, error: null }
-    } catch (error: any) {
-      return { success: false, error: error.toString() }
-    }
-  }
-
-  const [state, formAction] = useActionState(updateCustomerName, {
-    error: false,
-    success: false,
+export default function ProfileName({ customer }: { customer: HttpTypes.StoreCustomer }) {
+  const { submit, result, pending, clear } = useAccountForm(async (fields) => {
+    await updateCustomer({
+      first_name: String(fields.get("first_name")),
+      last_name: String(fields.get("last_name")),
+    })
+    return { success: true }
   })
 
-  const [dismissedState, setDismissedState] = React.useState<typeof state | null>(null)
-  const successState = state.success && state !== dismissedState
-  const clearState = () => setDismissedState(state)
-
   return (
-    <form action={formAction} className="w-full overflow-visible">
-      <AccountInfo
-        label="Name"
-        currentInfo={`${customer.first_name} ${customer.last_name}`}
-        isSuccess={successState}
-        isError={!!state?.error}
-        clearState={clearState}
-        data-testid="account-name-editor"
-      >
-        <div className="grid grid-cols-2 gap-x-4">
-          <Input
-            label="First name"
-            name="first_name"
-            required
-            defaultValue={customer.first_name ?? ""}
-            data-testid="first-name-input"
-          />
-          <Input
-            label="Last name"
-            name="last_name"
-            required
-            defaultValue={customer.last_name ?? ""}
-            data-testid="last-name-input"
-          />
+    <form onSubmit={submit}>
+      <AccountInfo label="Ім’я та прізвище" currentInfo={[customer.first_name, customer.last_name].filter(Boolean).join(" ") || "Не вказано"} isSuccess={result?.success} isError={!!result?.error} errorMessage={result?.error ?? undefined} clearState={clear} pending={pending} data-testid="account-name-editor">
+        <div className="grid gap-3 sm:grid-cols-2">
+          <Input label="Ім’я" name="first_name" autoComplete="given-name" required defaultValue={customer.first_name ?? ""} data-testid="first-name-input" />
+          <Input label="Прізвище" name="last_name" autoComplete="family-name" required defaultValue={customer.last_name ?? ""} data-testid="last-name-input" />
         </div>
       </AccountInfo>
     </form>
   )
 }
-
-export default ProfileName

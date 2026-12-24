@@ -3,7 +3,7 @@
 import { sdk } from "@lib/config"
 import medusaError from "@lib/util/medusa-error"
 import { HttpTypes } from "@medusajs/types"
-import { revalidateTag } from "next/cache"
+import { refresh, updateTag } from "next/cache"
 import { redirect } from "next/navigation"
 import {
   getAuthHeaders,
@@ -15,11 +15,20 @@ import {
   setAuthToken,
 } from "./cookies"
 
+async function refreshCustomerData(resource: "customers" | "carts") {
+  const tag = await getCacheTag(resource)
+  if (tag) {
+    updateTag(tag)
+  } else {
+    refresh()
+  }
+}
+
 export const retrieveCustomer =
   async (): Promise<HttpTypes.StoreCustomer | null> => {
     const authHeaders = await getAuthHeaders()
 
-    if (!authHeaders) return null
+    if (!("authorization" in authHeaders)) return null
 
     const headers = {
       ...authHeaders,
@@ -37,7 +46,7 @@ export const retrieveCustomer =
         },
         headers,
         next,
-        cache: "force-cache",
+        cache: "tags" in next ? "force-cache" : "no-store",
       })
       .then(({ customer }) => customer)
       .catch(() => null)
@@ -53,8 +62,7 @@ export const updateCustomer = async (body: HttpTypes.StoreUpdateCustomer) => {
     .then(({ customer }) => customer)
     .catch(medusaError)
 
-  const cacheTag = await getCacheTag("customers")
-  revalidateTag(cacheTag)
+  await refreshCustomerData("customers")
 
   return updateRes
 }
@@ -74,17 +82,9 @@ export async function signup(_currentState: unknown, formData: FormData) {
       password: password,
     })
 
-    await setAuthToken(token as string)
-
-    const headers = {
-      ...(await getAuthHeaders()),
-    }
-
-    const { customer: createdCustomer } = await sdk.store.customer.create(
-      customerForm,
-      {},
-      headers
-    )
+    await sdk.store.customer.create(customerForm, {}, {
+      authorization: `Bearer ${token}`,
+    })
 
     const loginToken = await sdk.auth.login("customer", "emailpass", {
       email: customerForm.email,
@@ -93,14 +93,13 @@ export async function signup(_currentState: unknown, formData: FormData) {
 
     await setAuthToken(loginToken as string)
 
-    const customerCacheTag = await getCacheTag("customers")
-    revalidateTag(customerCacheTag)
+    await refreshCustomerData("customers")
 
     await transferCart()
 
-    return createdCustomer
-  } catch (error: any) {
-    return error.toString()
+    return null
+  } catch {
+    return "Не вдалося створити обліковий запис. Перевірте дані або спробуйте увійти."
   }
 }
 
@@ -113,18 +112,18 @@ export async function login(_currentState: unknown, formData: FormData) {
       .login("customer", "emailpass", { email, password })
       .then(async (token) => {
         await setAuthToken(token as string)
-        const customerCacheTag = await getCacheTag("customers")
-        revalidateTag(customerCacheTag)
+        await refreshCustomerData("customers")
       })
   } catch (error: any) {
-    return error.toString()
+    return "Не вдалося увійти. Перевірте електронну пошту й пароль."
   }
 
   try {
     await transferCart()
-  } catch (error: any) {
-    return error.toString()
+  } catch {
+    return "Не вдалося перенести кошик. Спробуйте ще раз."
   }
+  return null
 }
 
 export async function signout(countryCode: string) {
@@ -132,13 +131,11 @@ export async function signout(countryCode: string) {
 
   await removeAuthToken()
 
-  const customerCacheTag = await getCacheTag("customers")
-  revalidateTag(customerCacheTag)
+  await refreshCustomerData("customers")
 
   await removeCartId()
 
-  const cartCacheTag = await getCacheTag("carts")
-  revalidateTag(cartCacheTag)
+  await refreshCustomerData("carts")
 
   redirect(`/${countryCode}/account`)
 }
@@ -154,14 +151,13 @@ export async function transferCart() {
 
   await sdk.store.cart.transferCart(cartId, {}, headers)
 
-  const cartCacheTag = await getCacheTag("carts")
-  revalidateTag(cartCacheTag)
+  await refreshCustomerData("carts")
 }
 
 export const addCustomerAddress = async (
   currentState: Record<string, unknown>,
   formData: FormData
-): Promise<any> => {
+): Promise<{ success: boolean; error: string | null }> => {
   const isDefaultBilling = (currentState.isDefaultBilling as boolean) || false
   const isDefaultShipping = (currentState.isDefaultShipping as boolean) || false
 
@@ -187,8 +183,7 @@ export const addCustomerAddress = async (
   return sdk.store.customer
     .createAddress(address, {}, headers)
     .then(async ({ customer }) => {
-      const customerCacheTag = await getCacheTag("customers")
-      revalidateTag(customerCacheTag)
+      await refreshCustomerData("customers")
       return { success: true, error: null }
     })
     .catch((err) => {
@@ -198,16 +193,15 @@ export const addCustomerAddress = async (
 
 export const deleteCustomerAddress = async (
   addressId: string
-): Promise<void> => {
+) => {
   const headers = {
     ...(await getAuthHeaders()),
   }
 
-  await sdk.store.customer
+  return sdk.store.customer
     .deleteAddress(addressId, headers)
     .then(async () => {
-      const customerCacheTag = await getCacheTag("customers")
-      revalidateTag(customerCacheTag)
+      await refreshCustomerData("customers")
       return { success: true, error: null }
     })
     .catch((err) => {
@@ -218,7 +212,7 @@ export const deleteCustomerAddress = async (
 export const updateCustomerAddress = async (
   currentState: Record<string, unknown>,
   formData: FormData
-): Promise<any> => {
+): Promise<{ success: boolean; error: string | null }> => {
   const addressId =
     (currentState.addressId as string) || (formData.get("addressId") as string)
 
@@ -240,7 +234,7 @@ export const updateCustomerAddress = async (
 
   const phone = formData.get("phone") as string
 
-  if (phone) {
+  if (formData.has("phone")) {
     address.phone = phone
   }
 
@@ -251,8 +245,7 @@ export const updateCustomerAddress = async (
   return sdk.store.customer
     .updateAddress(addressId, address, {}, headers)
     .then(async () => {
-      const customerCacheTag = await getCacheTag("customers")
-      revalidateTag(customerCacheTag)
+      await refreshCustomerData("customers")
       return { success: true, error: null }
     })
     .catch((err) => {

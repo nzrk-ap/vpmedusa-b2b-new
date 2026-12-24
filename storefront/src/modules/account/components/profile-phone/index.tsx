@@ -1,68 +1,22 @@
 "use client"
 
-import React, { useActionState } from "react";
-
-import Input from "@modules/common/components/input"
-
-import AccountInfo from "../account-info"
-import { HttpTypes } from "@medusajs/types"
 import { updateCustomer } from "@lib/data/customer"
+import { HttpTypes } from "@medusajs/types"
+import Input from "@modules/common/components/input"
+import AccountInfo from "../account-info"
+import { useAccountForm } from "../use-account-form"
 
-type MyInformationProps = {
-  customer: HttpTypes.StoreCustomer
-}
-
-const ProfileEmail: React.FC<MyInformationProps> = ({ customer }) => {
-  const updateCustomerPhone = async (
-    _currentState: Record<string, unknown>,
-    formData: FormData
-  ) => {
-    const customer = {
-      phone: formData.get("phone") as string,
-    }
-
-    try {
-      await updateCustomer(customer)
-      return { success: true, error: null }
-    } catch (error: any) {
-      return { success: false, error: error.toString() }
-    }
-  }
-
-  const [state, formAction] = useActionState(updateCustomerPhone, {
-    error: false,
-    success: false,
+export default function ProfilePhone({ customer }: { customer: HttpTypes.StoreCustomer }) {
+  const { submit, result, pending, clear } = useAccountForm(async (fields) => {
+    await updateCustomer({ phone: String(fields.get("phone")) })
+    return { success: true }
   })
 
-  const [dismissedState, setDismissedState] = React.useState<typeof state | null>(null)
-  const successState = state.success && state !== dismissedState
-  const clearState = () => setDismissedState(state)
-
   return (
-    <form action={formAction} className="w-full">
-      <AccountInfo
-        label="Phone"
-        currentInfo={`${customer.phone}`}
-        isSuccess={successState}
-        isError={!!state.error}
-        errorMessage={state.error}
-        clearState={clearState}
-        data-testid="account-phone-editor"
-      >
-        <div className="grid grid-cols-1 gap-y-2">
-          <Input
-            label="Phone"
-            name="phone"
-            type="phone"
-            autoComplete="phone"
-            required
-            defaultValue={customer.phone ?? ""}
-            data-testid="phone-input"
-          />
-        </div>
+    <form onSubmit={submit}>
+      <AccountInfo label="Телефон" currentInfo={customer.phone || "Не вказано"} isSuccess={result?.success} isError={!!result?.error} errorMessage={result?.error ?? undefined} clearState={clear} pending={pending} data-testid="account-phone-editor">
+        <Input label="Телефон" name="phone" type="tel" autoComplete="tel" defaultValue={customer.phone ?? ""} data-testid="phone-input" />
       </AccountInfo>
     </form>
   )
 }
-
-export default ProfileEmail
