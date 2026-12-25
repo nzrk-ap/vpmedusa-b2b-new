@@ -1,9 +1,26 @@
-import MeiliSearch from "meilisearch"
+import "server-only"
+import { MeiliSearch } from "meilisearch"
 
-export const searchClient = new MeiliSearch({
-  host: "http://localhost:7700",
-  // Встав сюди свій Master Key або Default Search Key
-  apiKey: "GN645xqX-5oda_F8fc9bYPSo_k60Z8nsPzyNWneQjss", 
-})
+type ProductHit = {
+  id: string
+  title: string
+  handle?: string
+  description?: string
+}
 
-export const SEARCH_INDEX_NAME = "products"
+export async function searchProducts(query: string): Promise<ProductHit[] | null> {
+  const host = process.env.MEILISEARCH_HOST
+  const apiKey = process.env.MEILISEARCH_SEARCH_KEY
+
+  if (!host || !apiKey) return null
+
+  try {
+    const client = new MeiliSearch({ host, apiKey, timeout: 5000 })
+    const { hits } = await client.index<ProductHit>("products").search(query, {
+      attributesToRetrieve: ["id", "title", "handle", "description"],
+    })
+    return hits
+  } catch {
+    return null
+  }
+}

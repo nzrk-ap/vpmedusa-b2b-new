@@ -134,3 +134,71 @@ export const listProductsWithSort = async ({
     queryParams,
   }
 }
+
+export async function listCategoryProducts({
+  skus,
+  countryCode,
+  sortBy,
+  page,
+  limit,
+}: {
+  skus: string[]
+  countryCode: string
+  sortBy: SortOptions
+  page: number
+  limit: number
+}) {
+  const remaining = new Set(skus)
+  const matches = new Map<string, HttpTypes.StoreProduct>()
+  const batchSize = 100
+  let pageParam: number | null = 1
+
+  while (remaining.size && pageParam !== null) {
+    const { response, nextPage } = await listProducts({
+      countryCode,
+      pageParam,
+      queryParams: { limit: batchSize, order: "id" },
+    })
+
+    if (response.products.length < Math.min(batchSize, response.count - (pageParam - 1) * batchSize)) {
+      throw new Error("Medusa returned an incomplete product page")
+    }
+
+    for (const product of response.products) {
+      let matched = false
+      for (const variant of product.variants ?? []) {
+        if (variant.sku && remaining.delete(variant.sku)) matched = true
+      }
+      if (matched) matches.set(product.id, product)
+    }
+    pageParam = nextPage
+  }
+
+  const products = [...matches.values()]
+    .map(product => {
+      const prices = (product.variants ?? [])
+        .map(variant => variant.calculated_price?.calculated_amount)
+        .filter((amount): amount is number => typeof amount === "number" && Number.isFinite(amount))
+      return {
+        product,
+        price: prices.length ? Math.min(...prices) : null,
+        createdAt: Date.parse(product.created_at ?? "") || 0,
+      }
+    })
+    .sort((a, b) => {
+      if (sortBy === "created_at") {
+        return b.createdAt - a.createdAt || a.product.id.localeCompare(b.product.id)
+      }
+      if (a.price === null || b.price === null) {
+        return Number(a.price === null) - Number(b.price === null) || a.product.id.localeCompare(b.product.id)
+      }
+      const priceDifference = sortBy === "price_asc" ? a.price - b.price : b.price - a.price
+      return priceDifference || a.product.id.localeCompare(b.product.id)
+    })
+
+  const offset = (page - 1) * limit
+  return {
+    products: products.slice(offset, offset + limit).map(({ product }) => product),
+    count: products.length,
+  }
+}

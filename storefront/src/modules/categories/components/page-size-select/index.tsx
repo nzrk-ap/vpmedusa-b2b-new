@@ -15,19 +15,20 @@ export default function PageSizeSelect({ limit }: { limit: string | number }) {
   const handleChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
     const params = new URLSearchParams(searchParams)
     params.set("limit", e.target.value)
-    params.set("page", "1")
+    params.delete("page")
     router.push(`${pathname}?${params.toString()}`, { scroll: false })
   }
 
   return (
-    <div className="hidden small:flex items-center gap-x-2">
+    <div className="flex items-center gap-x-2">
       <span className="text-[10px] uppercase text-ui-fg-muted font-bold font-sans whitespace-nowrap">
         Показати:
       </span>
       <select
+        aria-label="Товарів на сторінці"
         value={String(limit)}
         onChange={handleChange}
-        className="text-sm font-medium bg-transparent border-none focus:ring-0 cursor-pointer py-0 pr-6 outline-none"
+        className="min-h-10 rounded border border-gray-200 bg-white px-2 text-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#0155b5]"
       >
         <option value="12">12</option>
         <option value="24">24</option>

@@ -4,8 +4,8 @@ import LoginTemplate from "@modules/account/templates/login-template"
 import { retrieveCustomer } from "@lib/data/customer"
 
 export const metadata: Metadata = {
-  title: "Sign in",
-  description: "Sign in to your Medusa Store account.",
+  title: "Вхід до кабінету",
+  description: "Увійдіть до кабінету ЕлектроПро.",
 }
 
 export default async function Login() {

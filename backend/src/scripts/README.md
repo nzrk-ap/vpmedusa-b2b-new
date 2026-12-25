@@ -61,3 +61,20 @@ Then, pass the arguments in the `exec` command after the file path:
 ```bash
 npx medusa exec ./src/scripts/my-script.ts arg1 arg2
 ```
+
+## Import 100 demo products
+
+Run this command from the repository root.
+
+```bash
+npm run seed:demo --prefix backend
+```
+
+The script publishes demo products with Medusa IDs `prod_demo_catalog_001` through
+`prod_demo_catalog_100`. Each run checks those IDs and imports only missing
+products. Products with an existing ID, including soft-deleted products, are
+skipped.
+
+The store needs a configured region and an active sales channel. The script uses
+the default sales channel, or the only active channel if no default is set.
+Set `DEMO_SALES_CHANNEL_ID` to select a specific channel.

@@ -1,16 +1,14 @@
-import { HttpTypes } from "@medusajs/types"
+import type { HttpTypes } from "@medusajs/types"
 import ProductRail from "@modules/home/components/featured-products/product-rail"
 
-export default async function FeaturedProducts({
+export default function FeaturedProducts({
   collections,
   region,
 }: {
   collections: HttpTypes.StoreCollection[]
   region: HttpTypes.StoreRegion
 }) {
-  return collections.map((collection) => (
-    <li key={collection.id}>
-      <ProductRail collection={collection} region={region} />
-    </li>
+  return collections.map(collection => (
+    <ProductRail key={collection.id} collection={collection} region={region} />
   ))
 }

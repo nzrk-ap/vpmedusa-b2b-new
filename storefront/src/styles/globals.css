@@ -8,20 +8,21 @@
 @import "./components/megamenu.css";
 @import "./components/sidebar.css";
 @import "./components/category.css";
+@import "./components/catalog.css";
+@import "./components/offer.css";
+@import "./components/cart.css";
+@import "./components/checkout.css";
+@import "./components/account.css";
+@import "./components/order.css";
 @import "./utilities/top-bar.css";
 @import "./utilities/fixes.css";
 
 @layer components {
 
 
-    .content-container {
-        /* Porto працює на ширині 1200px */
-        @apply max-w-[1240px] mx-auto px-5 w-full;
-    }
-
-    /* 1. Адаптація контейнера під Porto (1170px-1200px) */
+    .content-container,
     .porto-container {
-        @apply max-w-[1200px] mx-auto px-4 w-full;
+        @apply mx-auto w-full max-w-[1440px] px-4 md:px-5;
     }
 
     /* 2. Стилізація скролбару (в Porto він тонкий і сірий) */
@@ -62,32 +63,25 @@
     --porto-secondary: #222529;
 }
 
-/* Контейнер Porto */
-.porto-container {
-    max-width: 1440px;
-    margin-left: auto;
-    margin-right: auto;
-    width: 100%;
-}
-
 /* Активний пункт меню жовтим (якщо хочеш виділити акції) */
 .active-yellow {
     color: #f9d759 !important;
 }
 
 /* Шрифти Poppins як у твоїх стилях */
-nav {
+.storefront-header nav,
+.storefront-navbar {
     font-family: 'Poppins', sans-serif;
 }
 
 /* Стилізація кнопок та посилань */
-nav a {
+:is(.storefront-header nav, .storefront-navbar) a {
     position: relative;
 }
 
 /* Ефект підкреслення при наведенні (блакитний) */
 /* Виправлений ефект підкреслення */
-nav a:after {
+:is(.storefront-header nav, .storefront-navbar) a::after {
     content: '';
     position: absolute;
     width: 0;
@@ -101,6 +95,21 @@ nav a:after {
     /* Опускаємо лінію під текст */
 }
 
-nav a:hover:after {
+:is(.storefront-header nav, .storefront-navbar) a:hover::after {
     width: 100%;
+}
+
+:is(.storefront-header, .storefront-navbar) :is(a, button, input, select):focus-visible {
+    outline: 2px solid #222529;
+    outline-offset: 2px;
+}
+
+.storefront-navbar a:focus-visible,
+.storefront-navbar button:focus-visible {
+    outline: 2px solid #f9d759;
+    outline-offset: -3px;
+}
+
+.storefront-navbar-menu a:focus-visible {
+    outline-color: #222529;
 }

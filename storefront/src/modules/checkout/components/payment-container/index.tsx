@@ -34,7 +34,7 @@ const PaymentContainer: React.FC<PaymentContainerProps> = ({
       value={paymentProviderId}
       disabled={disabled}
       className={clx(
-        "flex flex-col gap-y-2 text-small-regular cursor-pointer py-4 border rounded-rounded px-8 mb-2 hover:shadow-borders-interactive-with-active",
+        "flex flex-col gap-y-2 text-small-regular cursor-pointer py-3 border rounded-rounded px-3 mb-2 hover:shadow-borders-interactive-with-active",
         {
           "border-ui-border-interactive":
             selectedPaymentOptionId === paymentProviderId,
@@ -70,13 +70,13 @@ export const StripeCardContainer = ({
   selectedPaymentOptionId,
   paymentInfoMap,
   disabled = false,
-  setCardBrand,
   setError,
   setCardComplete,
+  showCard,
 }: Omit<PaymentContainerProps, "children"> & {
-  setCardBrand: (brand: string) => void
   setError: (error: string | null) => void
   setCardComplete: (complete: boolean) => void
+  showCard: boolean
 }) => {
   const stripeReady = useContext(StripeContext)
 
@@ -104,18 +104,15 @@ export const StripeCardContainer = ({
       paymentInfoMap={paymentInfoMap}
       disabled={disabled}
     >
-      {selectedPaymentOptionId === paymentProviderId &&
+      {showCard && selectedPaymentOptionId === paymentProviderId &&
         (stripeReady ? (
           <div className="my-4 transition-all duration-150 ease-in-out">
             <Text className="txt-medium-plus text-ui-fg-base mb-1">
-              Enter your card details:
+              Введіть дані картки
             </Text>
             <CardElement
               options={useOptions as StripeCardElementOptions}
               onChange={(e) => {
-                setCardBrand(
-                  e.brand && e.brand.charAt(0).toUpperCase() + e.brand.slice(1)
-                )
                 setError(e.error?.message || null)
                 setCardComplete(e.complete)
               }}

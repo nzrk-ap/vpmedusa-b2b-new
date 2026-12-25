@@ -2,7 +2,7 @@ import { notFound } from "next/navigation"
 import { Metadata } from "next"
 import { getCategoryByHandle, listCategories } from "@lib/data/categories"
 import CategoryTemplate from "@modules/categories/templates"
-import { SortOptions } from "@modules/store/components/refinement-list/sort-products"
+import { readListingQuery, type ListingQuery } from "@modules/store/components/listing-query"
 
 // 1. Правильна типізація пропсів для Next.js 15
 interface CategoryPageProps {
@@ -10,10 +10,7 @@ interface CategoryPageProps {
         handle: string
         countryCode: string
     }>
-    searchParams: Promise<{
-        sortBy?: SortOptions
-        page?: string
-    }>
+    searchParams: Promise<ListingQuery>
 }
 
 // 2. Генерація метаданих (SEO)
@@ -38,7 +35,6 @@ export default async function CategoryPage(props: CategoryPageProps) {
     ])
 
     const { handle, countryCode } = params
-    const { sortBy, page } = searchParams
 
     const result = await getCategoryByHandle([handle]).catch((err) => {
         console.error("💥 Помилка API Medusa:", err.message)
@@ -53,13 +49,10 @@ export default async function CategoryPage(props: CategoryPageProps) {
 
     return (
         <CategoryTemplate
+            listing={readListingQuery(searchParams)}
             category={category}
             allCategories={allCategories}
-            sortBy={sortBy}
-            page={page}
             countryCode={countryCode}
-            // ПЕРЕДАЄМО РОЗПАКОВАНІ searchParams СЮДИ
-            searchParams={searchParams}
         />
     )
 }

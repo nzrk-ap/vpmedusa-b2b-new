@@ -1,48 +1,32 @@
-import { Heading } from "@medusajs/ui"
-import { cookies as nextCookies } from "next/headers"
-
-import CartTotals from "@modules/common/components/cart-totals"
-import Help from "@modules/order/components/help"
-import Items from "@modules/order/components/items"
-import OnboardingCta from "@modules/order/components/onboarding-cta"
-import OrderDetails from "@modules/order/components/order-details"
-import ShippingDetails from "@modules/order/components/shipping-details"
-import PaymentDetails from "@modules/order/components/payment-details"
 import { HttpTypes } from "@medusajs/types"
+import LocalizedClientLink from "@modules/common/components/localized-client-link"
+import { cookies } from "next/headers"
+import Help from "../components/help"
+import Items from "../components/items"
+import OnboardingCta from "../components/onboarding-cta"
+import OrderDetails from "../components/order-details"
+import OrderSummary from "../components/order-summary"
+import PaymentDetails from "../components/payment-details"
+import ShippingDetails from "../components/shipping-details"
 
-type OrderCompletedTemplateProps = {
-  order: HttpTypes.StoreOrder
-}
-
-export default async function OrderCompletedTemplate({
-  order,
-}: OrderCompletedTemplateProps) {
-  const cookies = await nextCookies()
-
-  const isOnboarding = cookies.get("_medusa_onboarding")?.value === "true"
+export default async function OrderCompletedTemplate({ order }: { order: HttpTypes.StoreOrder }) {
+  const isOnboarding = (await cookies()).get("_medusa_onboarding")?.value === "true"
 
   return (
-    <div className="py-6 min-h-[calc(100vh-64px)]">
-      <div className="content-container flex flex-col justify-center items-center gap-y-10 max-w-4xl h-full w-full">
-        {isOnboarding && <OnboardingCta orderId={order.id} />}
-        <div
-          className="flex flex-col gap-4 max-w-4xl h-full bg-white w-full py-10"
-          data-testid="order-complete-container"
-        >
-          <Heading
-            level="h1"
-            className="flex flex-col gap-y-3 text-ui-fg-base text-3xl mb-4"
-          >
-            <span>Thank you!</span>
-            <span>Your order was placed successfully.</span>
-          </Heading>
-          <OrderDetails order={order} />
-          <Heading level="h2" className="flex flex-row text-3xl-regular">
-            Summary
-          </Heading>
+    <div className="order-page porto-container py-6 sm:py-10" data-testid="order-complete-container">
+      {isOnboarding && <OnboardingCta orderId={order.id} />}
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+        <h1 className="text-2xl font-bold sm:text-3xl">Замовлення прийнято</h1>
+        <LocalizedClientLink href="/catalog" className="account-secondary" data-testid="confirmation-catalog-link">Продовжити покупки</LocalizedClientLink>
+      </div>
+      <OrderDetails order={order} />
+      <div className="order-layout mt-4">
+        <div className="grid min-w-0 gap-4">
           <Items order={order} />
-          <CartTotals totals={order} />
           <ShippingDetails order={order} />
+        </div>
+        <div className="grid min-w-0 gap-4">
+          <OrderSummary order={order} />
           <PaymentDetails order={order} />
           <Help />
         </div>

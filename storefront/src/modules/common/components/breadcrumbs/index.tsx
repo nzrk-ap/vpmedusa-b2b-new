@@ -1,6 +1,5 @@
 "use client"
 
-import { useSearchParams, useRouter } from "next/navigation"
 import { Popover, Transition } from "@headlessui/react"
 import { ChevronDown } from "@medusajs/icons"
 import { Fragment } from "react"
@@ -15,11 +14,6 @@ export default function Breadcrumbs({
     category: any,
     allCategories: HttpTypes.StoreProductCategory[]
 }) {
-    const router = useRouter()
-    const searchParams = useSearchParams()
-
-    const activeSeries = searchParams.get("series")
-
     const path: any[] = []
     let curr = category
     while (curr) {
@@ -38,8 +32,8 @@ export default function Breadcrumbs({
                 /* Використовуємо id, а якщо його нема (як у нашому випадку) — handle або index */
                 <Fragment key={segment.id || segment.handle || index}>
                     <span className="text-ui-fg-muted">/</span>
-                    <Popover className="relative">
-                        <Popover.Button className="flex items-center gap-1 font-medium text-ui-fg-base focus:outline-none">
+                    <Popover className="relative min-w-0">
+                        <Popover.Button className="flex max-w-full items-center gap-1 break-words text-left font-medium text-ui-fg-base">
                             {segment.name} <ChevronDown className="w-3 h-3" />
                         </Popover.Button>
                         <Transition
@@ -54,16 +48,16 @@ export default function Breadcrumbs({
                             <Popover.Panel className="absolute z-50 mt-2 w-56 bg-white border border-ui-border-base rounded-md shadow-xl p-2">
                                 <div className="flex flex-col gap-1">
                                     {getSiblings(segment.parent_category_id).map((sib: any) => (
-                                        <button
+                                        <LocalizedClientLink
                                             key={sib.id}
-                                            onClick={() => router.push(`/${sib.handle}`)}
+                                            href={`/categories/${sib.handle}`}
                                             className={clx(
                                                 "text-left px-3 py-2 rounded-md hover:bg-ui-bg-subtle transition-colors",
                                                 sib.id === segment.id && "bg-ui-bg-disabled font-bold"
                                             )}
                                         >
                                             {sib.name}
-                                        </button>
+                                        </LocalizedClientLink>
                                     ))}
                                 </div>
                             </Popover.Panel>

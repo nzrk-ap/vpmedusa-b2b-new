@@ -1,63 +1,33 @@
-import { Container, Heading, Text } from "@medusajs/ui"
-
-import { isStripeLike, paymentInfoMap } from "@lib/constants"
-import Divider from "@modules/common/components/divider"
+import { isManual, isStripeLike, paymentInfoMap } from "@lib/constants"
 import { convertToLocale } from "@lib/util/money"
 import { HttpTypes } from "@medusajs/types"
 
-type PaymentDetailsProps = {
-  order: HttpTypes.StoreOrder
-}
-
-const PaymentDetails = ({ order }: PaymentDetailsProps) => {
-  const payment = order.payment_collections?.[0].payments?.[0]
-
+export default function PaymentDetails({ order }: { order: HttpTypes.StoreOrder }) {
+  const payments = order.payment_collections?.flatMap((collection) => collection.payments ?? []) ?? []
   return (
-    <div>
-      <Heading level="h2" className="flex flex-row text-3xl-regular my-6">
-        Payment
-      </Heading>
-      <div>
-        {payment && (
-          <div className="flex items-start gap-x-1 w-full">
-            <div className="flex flex-col w-1/3">
-              <Text className="txt-medium-plus text-ui-fg-base mb-1">
-                Payment method
-              </Text>
-              <Text
-                className="txt-medium text-ui-fg-subtle"
-                data-testid="payment-method"
-              >
-                {paymentInfoMap[payment.provider_id].title}
-              </Text>
-            </div>
-            <div className="flex flex-col w-2/3">
-              <Text className="txt-medium-plus text-ui-fg-base mb-1">
-                Payment details
-              </Text>
-              <div className="flex gap-2 txt-medium text-ui-fg-subtle items-center">
-                <Container className="flex items-center h-7 w-fit p-2 bg-ui-button-neutral-hover">
-                  {paymentInfoMap[payment.provider_id].icon}
-                </Container>
-                <Text data-testid="payment-amount">
-                  {isStripeLike(payment.provider_id) && payment.data?.card_last4
-                    ? `**** **** **** ${payment.data.card_last4}`
-                    : `${convertToLocale({
-                        amount: payment.amount,
-                        currency_code: order.currency_code,
-                      })} paid at ${new Date(
-                        payment.created_at ?? ""
-                      ).toLocaleString()}`}
-                </Text>
-              </div>
-            </div>
-          </div>
-        )}
-      </div>
-
-      <Divider className="mt-8" />
-    </div>
+    <section className="account-panel" aria-labelledby="order-payment-title">
+      <h2 className="mb-3 text-lg font-semibold" id="order-payment-title">Оплата</h2>
+      {payments.length ? (
+        <ul className="grid gap-2 text-sm" role="list">
+          {payments.map((payment) => {
+            const provider = payment.provider_id
+            const label = isStripeLike(provider) ? "Банківська картка"
+              : isManual(provider) ? "Оплата вручну"
+              : paymentInfoMap[provider]?.title ?? "Спосіб оплати"
+            const lastFour = payment.data?.card_last4
+            return (
+              <li key={payment.id} className="flex flex-wrap justify-between gap-2">
+                <span data-testid="payment-method">
+                  {label}{typeof lastFour === "string" && /^\d{4}$/.test(lastFour) && ` · •••• ${lastFour}`}
+                </span>
+                <span className="tabular-nums" data-testid="payment-amount">
+                  {convertToLocale({ amount: payment.amount, currency_code: order.currency_code })}
+                </span>
+              </li>
+            )
+          })}
+        </ul>
+      ) : <p className="text-sm text-ui-fg-subtle">Дані про оплату недоступні.</p>}
+    </section>
   )
 }
-
-export default PaymentDetails

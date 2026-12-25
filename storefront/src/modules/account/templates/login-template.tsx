@@ -1,27 +1,30 @@
 "use client"
 
 import { useState } from "react"
-
-import Register from "@modules/account/components/register"
 import Login from "@modules/account/components/login"
+import Register from "@modules/account/components/register"
 
-export enum LOGIN_VIEW {
-  SIGN_IN = "sign-in",
-  REGISTER = "register",
-}
-
-const LoginTemplate = () => {
-  const [currentView, setCurrentView] = useState("sign-in")
+export default function LoginTemplate() {
+  const [registering, setRegistering] = useState(false)
 
   return (
-    <div className="w-full flex justify-start px-8 py-8">
-      {currentView === "sign-in" ? (
-        <Login setCurrentView={setCurrentView} />
-      ) : (
-        <Register setCurrentView={setCurrentView} />
-      )}
+    <div className="porto-container py-6 sm:py-10">
+      <div className="account-auth">
+        {registering ? <Register /> : <Login />}
+        <aside className="account-panel bg-ui-bg-subtle">
+          <h2 className="mb-3 text-lg font-bold">
+            {registering ? "Вже маєте обліковий запис?" : "Ще не маєте облікового запису?"}
+          </h2>
+          <button
+            type="button"
+            onClick={() => setRegistering(!registering)}
+            className="account-secondary"
+            data-testid={registering ? "sign-in-switch" : "register-button"}
+          >
+            {registering ? "Увійти" : "Зареєструватися"}
+          </button>
+        </aside>
+      </div>
     </div>
   )
 }
-
-export default LoginTemplate

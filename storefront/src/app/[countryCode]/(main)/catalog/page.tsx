@@ -1,42 +1,39 @@
-import { Metadata } from "next"
-// Імпортуємо наш новий шаблон прямо
-import BaseProductsTemplate from "@modules/store/templates/base-products-template"
-import CatalogBreadcrumb from "@modules/categories/components/catalog-breadcrumb"
 import { getStrapiCategories } from "@lib/data/strapi"
+import CatalogBreadcrumb from "@modules/categories/components/catalog-breadcrumb"
+import LocalizedClientLink from "@modules/common/components/localized-client-link"
+import CatalogSidebar from "@modules/store/components/catalog-sidebar"
+import { readListingQuery, type ListingQuery } from "@modules/store/components/listing-query"
+import BaseProductsTemplate from "@modules/store/templates/base-products-template"
+import type { Metadata } from "next"
 
 export const metadata: Metadata = {
   title: "Каталог | Магазин",
   description: "Огляд усіх товарів нашого каталогу.",
 }
 
-type Props = {
+export default async function CatalogPage({ params, searchParams }: {
   params: Promise<{ countryCode: string }>
-  searchParams: Promise<{
-    sortBy?: any // Ставимо any, щоб TS не заважав жити
-    page?: string
-  }>
-}
-
-export default async function CatalogPage(props: Props) {
-  const { countryCode } = await props.params
-  const searchParams = await props.searchParams // Витягуємо всі параметри
-
-  // Кореневі категорії Strapi — для дропдауна "Каталог" у хлібних крихтах
-  const allCategories = await getStrapiCategories()
+  searchParams: Promise<ListingQuery>
+}) {
+  const [{ countryCode }, query, categories] = await Promise.all([params, searchParams, getStrapiCategories()])
+  const roots = categories.filter(category => category.slug && !category.parent && category.slug !== "asfora")
 
   return (
-    <>
-      <div className="porto-container pt-8">
-        <CatalogBreadcrumb allCategories={allCategories} />
-      </div>
-      <BaseProductsTemplate
-        sortBy={searchParams.sortBy}
-        page={searchParams.page}
-        countryCode={countryCode}
-        // Передаємо інші параметри, якщо вони потрібні шаблону
-        viewMode={(searchParams as any).view || "grid"}
-        limit={(searchParams as any).limit || "12"}
-      />
-    </>
+    <BaseProductsTemplate countryCode={countryCode} listing={readListingQuery(query)} title="Каталог товарів"
+      breadcrumb={<CatalogBreadcrumb allCategories={categories} />}
+      sidebar={roots.length > 0 && (
+        <CatalogSidebar label="Категорії">
+          <ul className="space-y-2 break-words">
+            {roots.map(category => (
+              <li key={category.slug}>
+                <LocalizedClientLink href={`/catalog/${category.slug}`} className="text-sm text-[#0155b5] hover:underline">
+                  {category.name}
+                </LocalizedClientLink>
+              </li>
+            ))}
+          </ul>
+        </CatalogSidebar>
+      )}
+    />
   )
 }

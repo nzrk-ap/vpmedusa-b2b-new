@@ -66,6 +66,28 @@ async function strapiFetch(path: string) {
   }
 }
 
+async function strapiList<T>(path: string, pageSize: number): Promise<T[] | null> {
+  const items: T[] = []
+  let page = 1
+  let pageCount = 1
+  do {
+    const result = await strapiFetch(
+      `${path}&sort=id:asc&pagination[pageSize]=${pageSize}&pagination[page]=${page}`
+    )
+    if (!Array.isArray(result?.data)) return null
+    items.push(...result.data)
+    pageCount = result.meta?.pagination?.pageCount ?? 1
+    page++
+  } while (page <= pageCount)
+  return items
+}
+
+function strapiInFilter(field: "slug" | "sku", values: string[]) {
+  const params = new URLSearchParams()
+  values.forEach((value, index) => params.set(`filters[${field}][$in][${index}]`, value))
+  return params.toString()
+}
+
 // ─── CATEGORIES ──────────────────────────────────────────────────────────────
 
 /**
@@ -78,11 +100,10 @@ async function strapiFetch(path: string) {
  * поверни "&populate=image" в обидва запити нижче — і фото серій в
  * каруселі почнуть підтягуватись.
  */
-export const getStrapiCategories = async (): Promise<StrapiCategory[]> => {
-  const data = await strapiFetch(
-    "/categories?populate=parent&populate=children&pagination[pageSize]=100"
-  )
-  return (data?.data || []).map((c: any) => ({
+export const getStrapiCategories = async (requireComplete = false): Promise<StrapiCategory[]> => {
+  const rows = await strapiList<any>("/categories?populate=parent&populate=children", 100)
+  if (!rows && requireComplete) throw new Error("Strapi category list unavailable")
+  return (rows ?? []).map(c => ({
     id: c.id,
     documentId: c.documentId,
     name: c.name,
@@ -165,10 +186,13 @@ export const getCategorySlugForSku = async (sku: string): Promise<string | null>
  * Збирає slug цієї категорії + УСІХ її нащадків (рекурсивно, будь-яка глибина)
  */
 function collectDescendantSlugs(slug: string, bySlug: Map<string, StrapiCategory>): string[] {
-  const node = bySlug.get(slug)
-  if (!node) return [slug]
-  const childSlugs = node.children.flatMap((ch) => collectDescendantSlugs(ch.slug, bySlug))
-  return [slug, ...childSlugs]
+  const slugs = new Set([slug])
+  for (const current of slugs) {
+    for (const child of bySlug.get(current)?.children ?? []) {
+      if (child.slug) slugs.add(child.slug)
+    }
+  }
+  return [...slugs]
 }
 
 /**
@@ -185,19 +209,21 @@ export const getStrapiProductSkusByCategoryTree = async (
   allCategories: StrapiCategory[]
 ): Promise<string[]> => {
   const bySlug = new Map(allCategories.map((c) => [c.slug, c]))
-  const slugs = Array.from(new Set(collectDescendantSlugs(slug, bySlug)))
-
-  const filters = slugs
-    .map((s, i) => `filters[slug][$in][${i}]=${encodeURIComponent(s)}`)
-    .join("&")
-
-  const data = await strapiFetch(
-    `/categories?${filters}&populate[products][fields][0]=sku&pagination[pageSize]=100`
-  )
-  const skus = (data?.data || []).flatMap((c: any) =>
-    (c.products || []).map((p: any) => p.sku)
-  )
-  return Array.from(new Set(skus.filter(Boolean)))
+  const slugs = collectDescendantSlugs(slug, bySlug)
+  const skus = new Set<string>()
+  for (let start = 0; start < slugs.length; start += 50) {
+    const filter = strapiInFilter("slug", slugs.slice(start, start + 50))
+    const rows = await strapiList<{ products?: { sku?: string }[] }>(
+      `/categories?${filter}&populate[products][fields][0]=sku`, 50
+    )
+    if (!rows) throw new Error("Strapi category products unavailable")
+    for (const category of rows) {
+      for (const product of category.products ?? []) {
+        if (product.sku) skus.add(product.sku)
+      }
+    }
+  }
+  return [...skus]
 }
 
 // ─── PRODUCTS ─────────────────────────────────────────────────────────────────
@@ -215,23 +241,21 @@ export const getStrapiProductBySku = async (
 }
 
 export const getStrapiProductsBySkus = async (
-  skus: string[]
+  skus: string[],
+  requireComplete = false
 ): Promise<Record<string, StrapiProductContent>> => {
-  if (!skus.length) return {}
-  const filters = skus
-    .map((sku, i) => `filters[sku][$in][${i}]=${encodeURIComponent(sku)}`)
-    .join("&")
-  const data = await strapiFetch(
-    `/products?${filters}&populate=main_image&populate=categories&pagination[pageSize]=${skus.length}`
-  )
-  const map: Record<string, StrapiProductContent> = {}
-  for (const item of data?.data || []) {
-    map[item.sku] = mapStrapiProduct(item)
+  const uniqueSkus = [...new Set(skus)]
+  const map = new Map<string, StrapiProductContent>()
+  for (let start = 0; start < uniqueSkus.length; start += 50) {
+    const filter = strapiInFilter("sku", uniqueSkus.slice(start, start + 50))
+    const rows = await strapiList<any>(`/products?${filter}&populate=main_image&populate=categories`, 50)
+    if (!rows && requireComplete) throw new Error("Strapi product metadata unavailable")
+    for (const item of rows ?? []) map.set(item.sku, mapStrapiProduct(item))
   }
-  return map
+  return Object.fromEntries(map)
 }
 
-export const enrichProductWithStrapi = async <T extends { variants?: { sku?: string | null }[] }>(
+export const enrichProductWithStrapi = async <T extends { variants?: { sku?: string | null }[] | null }>(
   product: T
 ): Promise<T & { strapiContent: StrapiProductContent | null }> => {
   const sku = product.variants?.[0]?.sku
@@ -239,7 +263,7 @@ export const enrichProductWithStrapi = async <T extends { variants?: { sku?: str
   return { ...product, strapiContent }
 }
 
-export const enrichProductsWithStrapi = async <T extends { variants?: { sku?: string | null }[] }>(
+export const enrichProductsWithStrapi = async <T extends { variants?: { sku?: string | null }[] | null }>(
   products: T[]
 ): Promise<(T & { strapiContent: StrapiProductContent | null })[]> => {
   const skus = products

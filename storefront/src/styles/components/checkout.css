@@ -1,0 +1,76 @@
+.checkout-page :is(a, button, input, select, [role="radio"]):focus-visible {
+    outline: 2px solid #0155b5;
+    outline-offset: 2px;
+}
+
+.checkout-layout {
+    @apply grid items-start gap-6;
+}
+
+.checkout-form,
+.checkout-summary {
+    @apply min-w-0;
+}
+
+.checkout-panel {
+    @apply min-w-0 rounded border border-ui-border-base bg-white p-4 sm:p-5;
+    overflow-wrap: anywhere;
+}
+
+.checkout-step-heading {
+    @apply mb-4 flex flex-wrap items-center justify-between gap-2;
+}
+
+.checkout-step-heading h2 {
+    @apply flex items-center gap-2 text-lg font-bold;
+}
+
+.checkout-edit {
+    @apply text-sm font-semibold text-[#0155b5] hover:underline;
+}
+
+.checkout-action {
+    @apply mt-4 min-h-10 w-full whitespace-normal text-white sm:w-auto;
+    background-color: #0155b5;
+}
+
+.checkout-action:enabled:hover {
+    background-color: #014a9c;
+}
+
+.checkout-summary {
+    @apply flex flex-col gap-3;
+}
+
+.checkout-summary [data-testid="product-title"]:not(h1) {
+    display: block;
+    height: auto;
+    margin-bottom: 0 !important;
+}
+
+.checkout-summary [data-value] {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+}
+
+.checkout-summary table {
+    table-layout: fixed;
+}
+
+.checkout-summary table td:last-child {
+    width: 6rem;
+}
+
+@screen lg {
+    .checkout-layout {
+        grid-template-columns: minmax(0, 1fr) clamp(20rem, 31vw, 26rem);
+    }
+
+    .checkout-form {
+        grid-area: 1 / 1;
+    }
+
+    .checkout-summary {
+        grid-area: 1 / 2;
+    }
+}

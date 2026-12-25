@@ -1,6 +1,6 @@
 "use client"
 
-import React, { useState } from "react"
+import React from "react"
 import Link from "next/link"
 import { useParams } from "next/navigation"
 import { StrapiCategory } from "@lib/data/strapi"
@@ -12,7 +12,6 @@ interface SideMenuProps {
 const SideMenu: React.FC<SideMenuProps> = ({ categories }) => {
   const params = useParams()
   const countryCode = (params?.countryCode as string) || "ua"
-  const [hoveredSlug, setHoveredSlug] = useState<string | null>(null)
 
   const roots = categories.filter((c) => !c.parent && c.slug !== "asfora")
   const childrenBySlug: Record<string, StrapiCategory[]> = {}
@@ -33,20 +32,15 @@ const SideMenu: React.FC<SideMenuProps> = ({ categories }) => {
         <ul className="flex flex-col m-0 p-0 list-none">
           {roots.map((root) => {
             const children = childrenBySlug[root.slug] || []
-            const isHovered = hoveredSlug === root.slug
 
             return (
               <li
                 key={root.slug}
                 className="group relative border-b last:border-0 border-gray-100 list-none"
-                onMouseEnter={() => setHoveredSlug(root.slug)}
-                onMouseLeave={() => setHoveredSlug(null)}
               >
                 <Link
                   href={`/${countryCode}/catalog/${root.slug}`}
-                  className={`relative flex items-center px-5 py-3.5 text-[13px] transition-all font-semibold no-underline ${
-                    isHovered ? "bg-[#0155b5] text-white" : "text-gray-700 hover:bg-[#0155b5] hover:text-white"
-                  }`}
+                  className="relative flex items-center px-5 py-3.5 text-[13px] font-semibold text-gray-700 transition-colors group-hover:bg-[#0155b5] group-hover:text-white group-focus-within:bg-[#0155b5] group-focus-within:text-white"
                 >
                   <span className="flex-grow">{root.name}</span>
                   {children.length > 0 && (
@@ -57,8 +51,8 @@ const SideMenu: React.FC<SideMenuProps> = ({ categories }) => {
                 </Link>
 
                 {/* Мегаменю для підкатегорій */}
-                {children.length > 0 && isHovered && (
-                  <div className="absolute left-full top-0 z-50 ml-[1px] shadow-2xl min-w-[320px] bg-white border border-gray-200 p-5">
+                {children.length > 0 && (
+                  <div className="absolute left-full top-0 z-50 hidden w-80 border border-gray-200 bg-white p-5 shadow-2xl group-hover:block group-focus-within:block">
                     <h4 className="font-bold text-gray-900 border-b border-gray-100 pb-2 mb-3 uppercase text-[11px] tracking-wider">
                       {root.name}
                     </h4>

@@ -5,6 +5,7 @@ import Link from "next/link"
 import Image from "next/image"
 import { useParams } from "next/navigation"
 import { StrapiCategory } from "@lib/data/strapi"
+import PlaceholderImage from "@modules/common/icons/placeholder-image"
 
 type DesignCarouselProps = {
   categories: StrapiCategory[]
@@ -31,21 +32,21 @@ const DesignCarousel = ({ categories }: DesignCarouselProps) => {
     if (!track) return
     const card = track.querySelector<HTMLElement>("[data-card]")
     const cardWidth = card?.offsetWidth ?? 220
-    track.scrollBy({ left: direction * (cardWidth + 16), behavior: "smooth" })
+    track.scrollBy({ left: direction * (cardWidth + 16) })
   }
 
   if (series.length === 0) return null
 
   return (
-    <div className="w-full lg:w-3/4 h-[500px] relative rounded-lg overflow-hidden shadow-md border border-gray-100 bg-white flex flex-col">
-      <div className="flex items-center justify-between px-6 pt-5 pb-3">
-        <h2 className="text-xl md:text-2xl font-extrabold text-slate-900">
+    <section aria-labelledby="home-series-title" className="min-w-0 flex-1 rounded-md border border-gray-200 bg-white">
+      <div className="flex flex-wrap items-center justify-between gap-3 p-4">
+        <h2 id="home-series-title" className="text-lg font-bold md:text-xl">
           Популярні дизайни розеток і вимикачів
         </h2>
-        <div className="flex gap-2">
+        {series.length > 1 && <div className="flex gap-2">
           <button
             type="button"
-            aria-label="Попередні"
+            aria-label="Попередні серії"
             onClick={() => scrollByCards(-1)}
             className="w-9 h-9 rounded-full border border-gray-200 flex items-center justify-center hover:bg-gray-50 active:scale-95 transition-all"
           >
@@ -55,7 +56,7 @@ const DesignCarousel = ({ categories }: DesignCarouselProps) => {
           </button>
           <button
             type="button"
-            aria-label="Наступні"
+            aria-label="Наступні серії"
             onClick={() => scrollByCards(1)}
             className="w-9 h-9 rounded-full border border-gray-200 flex items-center justify-center hover:bg-gray-50 active:scale-95 transition-all"
           >
@@ -63,37 +64,35 @@ const DesignCarousel = ({ categories }: DesignCarouselProps) => {
               <path d="M1 1L7 7L1 13" stroke="#334155" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
             </svg>
           </button>
-        </div>
+        </div>}
       </div>
 
       <div
         ref={trackRef}
-        className="flex-1 flex gap-4 overflow-x-auto px-6 pb-6 scroll-smooth snap-x snap-mandatory [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+        className="flex gap-4 overflow-x-auto px-4 pb-4 motion-safe:scroll-smooth snap-x snap-mandatory"
       >
         {series.map((s) => (
           <Link
             key={s.slug}
             href={`/${countryCode}/catalog/${s.slug}`}
             data-card
-            className="flex-none w-[190px] snap-start rounded-lg overflow-hidden border border-gray-100 hover:shadow-lg transition-shadow bg-gray-50 group"
+            className="group w-[190px] flex-none snap-start overflow-hidden rounded-md border border-gray-200 bg-gray-50 hover:border-[#0155b5] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[#0155b5]"
           >
-            <div className="relative w-full h-[240px] bg-gray-100 flex items-center justify-center">
+            <div className="relative flex aspect-square items-center justify-center bg-gray-100">
               {s.imageUrl ? (
                 <Image
                   src={s.imageUrl}
-                  alt={s.name}
+                  alt=""
                   fill
                   sizes="190px"
-                  className="object-cover group-hover:scale-105 transition-transform duration-300"
+                  className="object-contain"
                 />
               ) : (
-                <span className="text-xs text-gray-400 px-4 text-center">
-                  Фото серії ще не додано
-                </span>
+                <PlaceholderImage aria-hidden="true" size={40} className="text-gray-400" />
               )}
             </div>
             <div className="px-3 py-3">
-              <p className="font-bold text-sm text-slate-900 leading-tight">{s.name}</p>
+              <p className="break-words text-sm font-bold leading-tight text-slate-900">{s.name}</p>
               {s.parent?.name && (
                 <p className="text-xs text-gray-500 mt-0.5">{s.parent.name}</p>
               )}
@@ -101,7 +100,7 @@ const DesignCarousel = ({ categories }: DesignCarouselProps) => {
           </Link>
         ))}
       </div>
-    </div>
+    </section>
   )
 }
 

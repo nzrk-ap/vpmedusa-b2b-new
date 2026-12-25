@@ -1,7 +1,7 @@
-import { listProducts, listProductsWithSort } from "@lib/data/products"
+import { listProductsWithSort } from "@lib/data/products"
 import { getRegion } from "@lib/data/regions"
-import { enrichProductsWithStrapi } from "@lib/data/strapi"
-import { getProductPrice } from "@lib/util/get-product-price"
+import { enrichProductsWithStrapi, type StrapiProductContent } from "@lib/data/strapi"
+import type { HttpTypes } from "@medusajs/types"
 import ProductPreview from "@modules/products/components/product-preview"
 import { Pagination } from "@modules/store/components/pagination"
 import { SortOptions } from "@modules/store/components/refinement-list/sort-products"
@@ -14,7 +14,6 @@ export default async function PaginatedProducts({
   typeId,
   tagId,
   id,
-  skus,
   countryCode,
   viewMode = "grid",
   limit = 12,
@@ -26,7 +25,6 @@ export default async function PaginatedProducts({
   typeId?: string
   tagId?: string
   id?: string
-  skus?: string[]
   countryCode: string
   viewMode?: "grid" | "list" | "price"
   limit?: number
@@ -35,124 +33,101 @@ export default async function PaginatedProducts({
   const region = await getRegion(countryCode)
   if (!region) return null
 
-  let products: any[] = []
-  let count = 0
-  let totalPages = 0
-  let mergedProducts: any[] = []
-  let loadError: string | null = null
+  const queryParams: HttpTypes.StoreProductListParams = { limit }
+  if (categoryId) queryParams.category_id = categoryId
+  if (collectionId) queryParams.collection_id = collectionId
+  if (typeId) queryParams.type_id = typeId
+  if (tagId) queryParams.tag_id = tagId
+  if (id) queryParams.id = id
 
-  try {
-    if (skus && skus.length > 0) {
-      const { response } = await listProducts({
-        countryCode,
-        queryParams: {
-          limit: 100,
-          fields: "*variants,*variants.prices,*variants.calculated_price,+variants.inventory_quantity",
-        } as any,
-      })
-      let filtered = response.products.filter((product) =>
-        product.variants?.some((variant) => skus.includes(variant.sku || ""))
-      )
+  const result = await listProductsWithSort({
+    page: pageNumber,
+    queryParams,
+    sortBy,
+    countryCode,
+  }).then(async ({ response }) => ({
+    products: await enrichProductsWithStrapi(response.products),
+    count: response.count,
+  })).catch(error => {
+    console.error("PAGINATED PRODUCTS ERROR:", error)
+    return null
+  })
 
-      if (sortBy === "price_asc" || sortBy === "price_desc") {
-        const priceOf = (product: any) => {
-          const variant = product.variants?.[0]
-          if (!variant) return Number.POSITIVE_INFINITY
-          const price = getProductPrice({ product, variantId: variant.id })
-          return price.cheapestPrice?.calculated_price_number ?? Number.POSITIVE_INFINITY
-        }
-        filtered = [...filtered].sort((a, b) =>
-          sortBy === "price_asc" ? priceOf(a) - priceOf(b) : priceOf(b) - priceOf(a)
-        )
-      }
+  if (!result) return <ProductResultsError />
 
-      count = filtered.length
-      const start = (pageNumber - 1) * limit
-      products = filtered.slice(start, start + limit)
-    } else {
-      const queryParams: any = { limit }
-      if (categoryId) queryParams["category_id"] = categoryId
-      if (collectionId) queryParams["collection_id"] = collectionId
-      if (typeId) queryParams["type_id"] = typeId
-      if (tagId) queryParams["tag_id"] = tagId
-      if (id) queryParams["id"] = id
+  return <ProductResults {...result} region={region} page={pageNumber} limit={limit} viewMode={viewMode} />
+}
 
-      const { response } = await listProductsWithSort({
-        page: pageNumber,
-        queryParams,
-        sortBy,
-        countryCode,
-      })
-      products = response.products
-      count = response.count
-    }
+export function ProductResultsError() {
+  return (
+    <div role="alert" className="rounded-lg border-2 border-dashed border-red-200 bg-red-50 py-20 text-center">
+      <p className="font-bold text-red-600">Помилка завантаження товарів</p>
+    </div>
+  )
+}
 
-    totalPages = Math.ceil(count / limit)
-
-    if (products.length > 0) {
-      const enrichedProducts = await enrichProductsWithStrapi(products)
-      mergedProducts = enrichedProducts.map(({ strapiContent, ...product }) => ({
-        ...product,
-        thumbnail: strapiContent?.imageUrl || product.thumbnail,
-        title: strapiContent?.name || product.title,
-        metadata: {
-          ...product.metadata,
-          strapi_image_url: strapiContent?.imageUrl || null,
-          strapi_brand: strapiContent?.brand || null,
-          strapi_series: strapiContent?.series || null,
-          strapi_short_description: strapiContent?.short_description || null,
-          strapi_categories:
-            strapiContent?.categories?.map((category) => category.name).join(", ") || null,
-        },
-      }))
-    }
-  } catch (error) {
-    console.error(
-      "PAGINATED PRODUCTS ERROR:",
-      error instanceof Error ? error.message : error
-    )
-    loadError = error instanceof Error ? error.message : String(error)
-  }
-
-  if (loadError !== null) {
-    return (
-      <div className="py-20 text-center border-2 border-dashed border-red-200 bg-red-50 rounded-lg">
-        <p className="text-red-600 font-bold uppercase">Помилка завантаження товарів</p>
-        <p className="text-sm text-red-400 mt-2">{loadError}</p>
-      </div>
-    )
-  }
-
-  if (products.length === 0) {
-    return (
-      <div className="py-20 text-center border-2 border-dashed border-gray-200 rounded-lg">
-        <p className="text-gray-500 font-medium">У цій категорії поки немає товарів</p>
-      </div>
-    )
-  }
+export function ProductResults({
+  products,
+  count,
+  region,
+  page,
+  limit,
+  viewMode,
+  showMissingPage = false,
+}: {
+  products: (HttpTypes.StoreProduct & { strapiContent: StrapiProductContent | null })[]
+  count: number
+  region: HttpTypes.StoreRegion
+  page: number
+  limit: number
+  viewMode: "grid" | "list" | "price"
+  showMissingPage?: boolean
+}) {
+  const totalPages = Math.ceil(count / limit)
+  const missingPage = showMissingPage && count > 0 && page > totalPages
 
   const listClassName =
     viewMode === "grid"
-      ? "grid grid-cols-2 gap-x-4 gap-y-8 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 w-full"
+      ? "grid w-full grid-cols-2 gap-3 small:grid-cols-3 small:gap-5"
       : viewMode === "price"
       ? "flex flex-col w-full border-t border-ui-border-base"
       : "flex flex-col w-full gap-y-4"
 
   return (
     <>
-      <ul className={listClassName}>
-        {mergedProducts.map((product) => (
-          <li key={product.id}>
-            <ProductPreview product={product as any} region={region} viewMode={viewMode} />
-          </li>
-        ))}
-      </ul>
+      {products.length === 0 ? (
+        <div className="rounded-lg border-2 border-dashed border-gray-200 py-20 text-center">
+          <p className="font-medium text-gray-500">
+            {missingPage ? "На цій сторінці немає товарів" : "У цій категорії поки немає товарів"}
+          </p>
+        </div>
+      ) : (
+        <ul className={listClassName} data-testid="catalog-results" data-view={viewMode}>
+          {products.map(({ strapiContent, ...product }) => (
+            <li key={product.id} className="min-w-0">
+              <ProductPreview region={region} viewMode={viewMode} product={{
+                ...product,
+                thumbnail: strapiContent?.imageUrl || product.thumbnail,
+                title: strapiContent?.name || product.title,
+                metadata: {
+                  ...product.metadata,
+                  strapi_image_url: strapiContent?.imageUrl || null,
+                  strapi_brand: strapiContent?.brand || null,
+                  strapi_series: strapiContent?.series || null,
+                  strapi_short_description: strapiContent?.short_description || null,
+                  strapi_categories: strapiContent?.categories.map(category => category.name).join(", ") || null,
+                },
+              }} />
+            </li>
+          ))}
+        </ul>
+      )}
 
-      {totalPages > 1 && (
+      {(missingPage || (products.length > 0 && totalPages > 1)) && (
         <div className="mt-12 flex justify-center">
           <Pagination
             data-testid="product-pagination"
-            page={pageNumber}
+            page={page}
             totalPages={totalPages}
           />
         </div>

@@ -12,7 +12,7 @@
  * пункту, а не під найдовший варіант списку.
  */
 
-import { useRouter } from "next/navigation"
+import { useParams, useRouter } from "next/navigation"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
 import PortoListbox from "@modules/common/components/porto-listbox"
 import BreadcrumbArrow from "@modules/common/components/breadcrumb-arrow"
@@ -27,6 +27,7 @@ type Props = {
 
 export default function ProductBreadcrumb({ allCategories, leafSlug, productTitle }: Props) {
   const router = useRouter()
+  const { countryCode } = useParams<{ countryCode: string }>()
 
   const bySlug = new Map(allCategories.map((c) => [c.slug, c]))
   const current = leafSlug ? bySlug.get(leafSlug) : undefined
@@ -50,7 +51,7 @@ export default function ProductBreadcrumb({ allCategories, leafSlug, productTitl
   }
 
   const goTo = (slug: string) => {
-    if (slug) router.push(`/catalog/${slug}`)
+    if (slug) router.push(`/${countryCode}/catalog/${slug}`)
   }
 
   return (
@@ -89,7 +90,7 @@ export default function ProductBreadcrumb({ allCategories, leafSlug, productTitl
                     ]}
                   />
                 ) : (
-                  <span className="text-gray-700 font-medium shrink-0">{segment.name}</span>
+                  <span className="min-w-0 break-words font-medium text-gray-700">{segment.name}</span>
                 )}
               </Fragment>
             )
@@ -98,7 +99,7 @@ export default function ProductBreadcrumb({ allCategories, leafSlug, productTitl
         </>
       ) : (
         <>
-          <LocalizedClientLink href="/catalog/elektrotovary" className="hover:text-[#0155b5] font-medium shrink-0">
+          <LocalizedClientLink href="/catalog" className="hover:text-[#0155b5] font-medium shrink-0">
             Каталог
           </LocalizedClientLink>
           <BreadcrumbArrow />

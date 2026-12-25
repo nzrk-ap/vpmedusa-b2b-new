@@ -1,24 +1,12 @@
-import { Button, Heading, Text } from "@medusajs/ui"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
 
 const SignInPrompt = () => {
   return (
-    <div className="bg-white flex items-center justify-between">
-      <div>
-        <Heading level="h2" className="txt-xlarge">
-          Already have an account?
-        </Heading>
-        <Text className="txt-medium text-ui-fg-subtle mt-2">
-          Sign in for a better experience.
-        </Text>
-      </div>
-      <div>
-        <LocalizedClientLink href="/account">
-          <Button variant="secondary" className="h-10" data-testid="sign-in-button">
-            Sign in
-          </Button>
-        </LocalizedClientLink>
-      </div>
+    <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded border border-ui-border-base bg-ui-bg-subtle p-3">
+      <p className="text-sm font-semibold">Вже маєте обліковий запис?</p>
+      <LocalizedClientLink href="/account" className="cart-button" data-testid="sign-in-button">
+        Увійти
+      </LocalizedClientLink>
     </div>
   )
 }

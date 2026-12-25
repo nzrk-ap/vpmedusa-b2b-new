@@ -1,86 +1,53 @@
-import React, { Suspense } from "react"
-
+import { Suspense } from "react"
+import type { HttpTypes } from "@medusajs/types"
+import type { StrapiCategory } from "@lib/data/strapi"
+import CategorySidebar from "@modules/categories/components/category-sidebar"
 import ImageGallery from "@modules/products/components/image-gallery"
-import ProductActions from "@modules/products/components/product-actions"
 import ProductOnboardingCta from "@modules/products/components/product-onboarding-cta"
 import ProductTabs from "@modules/products/components/product-tabs"
 import RelatedProducts from "@modules/products/components/related-products"
 import ProductInfo from "@modules/products/templates/product-info"
 import ProductBreadcrumb from "@modules/products/components/product-breadcrumb"
 import SkeletonRelatedProducts from "@modules/skeletons/templates/skeleton-related-products"
-import CategorySidebar from "@modules/categories/components/category-sidebar"
-import { notFound } from "next/navigation"
-import { HttpTypes } from "@medusajs/types"
-import type { StrapiCategory } from "@lib/data/strapi"
-
 import ProductActionsWrapper from "./product-actions-wrapper"
 
-type ProductTemplateProps = {
+export default function ProductTemplate({ product, region, countryCode, images, thumbnail, allCategories, leafSlug }: {
   product: HttpTypes.StoreProduct
   region: HttpTypes.StoreRegion
   countryCode: string
-  images: HttpTypes.StoreProductImage[]
+  images: string[]
+  thumbnail?: string
   allCategories: StrapiCategory[]
   leafSlug: string | null
-}
-
-const ProductTemplate: React.FC<ProductTemplateProps> = ({
-  product,
-  region,
-  countryCode,
-  images,
-  allCategories,
-  leafSlug,
-}) => {
-  if (!product || !product.id) {
-    return notFound()
-  }
-
+}) {
+  const hasCategories = allCategories.some(category => !category.parent && category.slug && category.slug !== "asfora")
   return (
-    <div className="porto-container py-8">
-      {/* Хлібні крихти — Porto-стиль, той самий каскад дропдаунів, що й у каталозі */}
-      <ProductBreadcrumb
-        allCategories={allCategories}
-        leafSlug={leafSlug}
-        productTitle={product.title}
-      />
-
-      <div className="flex gap-8">
-        {/* Лівий сайдбар — дерево категорій, як на shop-product-sidebar-left.html у Porto */}
-        <aside className="w-64 shrink-0 hidden lg:block">
-          <CategorySidebar categories={allCategories} currentSlug={leafSlug || ""} />
-        </aside>
-
-        <div className="flex-1 min-w-0">
-          <div
-            className="flex flex-col small:flex-row small:items-start relative"
-            data-testid="product-container"
-          >
-            <div className="flex flex-col small:sticky small:top-48 small:py-0 small:max-w-[300px] w-full py-8 gap-y-6">
+    <div className="porto-container py-6 md:py-8">
+      <ProductBreadcrumb allCategories={allCategories} leafSlug={leafSlug} productTitle={product.title} />
+      <div className={hasCategories ? "grid items-start gap-6 lg:grid-cols-[minmax(12rem,15rem)_minmax(0,1fr)]" : "min-w-0"}>
+        {hasCategories && (
+          <aside className="hidden rounded-md border border-gray-200 p-3 lg:block">
+            <CategorySidebar categories={allCategories} currentSlug={leafSlug || ""} />
+          </aside>
+        )}
+        <div className="min-w-0" data-testid="product-container">
+          <h1 className="mb-5 text-2xl font-bold leading-tight [overflow-wrap:anywhere] md:text-3xl" data-testid="product-title">
+            {product.title}
+          </h1>
+          <div className="grid items-start gap-5 md:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
+            <ImageGallery key={product.id} images={images} thumbnail={thumbnail} title={product.title} />
+            <div className="min-w-0 space-y-5 rounded-md border border-gray-200 p-4 md:p-5">
               <ProductInfo product={product} />
-              <ProductTabs product={product} />
-            </div>
-            <div className="block w-full relative">
-              <ImageGallery images={images} />
-            </div>
-            <div className="flex flex-col small:sticky small:top-48 small:py-0 small:max-w-[300px] w-full py-8 gap-y-12">
               <ProductOnboardingCta />
-              <Suspense
-                fallback={
-                  <ProductActions
-                    key={product.id}
-                    disabled={true}
-                    product={product}
-                    region={region}
-                  />
-                }
-              >
+              <Suspense fallback={<p role="status" className="text-sm text-gray-600">Завантажуємо ціну та наявність…</p>}>
                 <ProductActionsWrapper id={product.id} region={region} />
               </Suspense>
             </div>
           </div>
-
-          <div className="my-16 small:my-32" data-testid="related-products-container">
+          <div className="mt-8 border-t border-gray-200 pt-5">
+            <ProductTabs product={product} />
+          </div>
+          <div className="my-12" data-testid="related-products-container">
             <Suspense fallback={<SkeletonRelatedProducts />}>
               <RelatedProducts product={product} countryCode={countryCode} />
             </Suspense>
@@ -90,5 +57,3 @@ const ProductTemplate: React.FC<ProductTemplateProps> = ({
     </div>
   )
 }
-
-export default ProductTemplate

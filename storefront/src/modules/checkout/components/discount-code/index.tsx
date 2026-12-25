@@ -11,12 +11,12 @@ import ErrorMessage from "../error-message"
 import { SubmitButton } from "../submit-button"
 
 type DiscountCodeProps = {
-  cart: HttpTypes.StoreCart & {
-    promotions: HttpTypes.StorePromotion[]
-  }
+  cart: HttpTypes.StoreCart
+  language?: "uk"
 }
 
-const DiscountCode: React.FC<DiscountCodeProps> = ({ cart }) => {
+const DiscountCode: React.FC<DiscountCodeProps> = ({ cart, language }) => {
+  const ukrainian = language === "uk"
   const [isOpen, setIsOpen] = React.useState(false)
   const [errorMessage, setErrorMessage] = React.useState("")
 
@@ -66,7 +66,7 @@ const DiscountCode: React.FC<DiscountCodeProps> = ({ cart }) => {
               className="txt-medium text-ui-fg-interactive hover:text-ui-fg-interactive-hover"
               data-testid="add-discount-button"
             >
-              Add Promotion Code(s)
+              {ukrainian ? "Додати промокод" : "Add Promotion Code(s)"}
             </button>
 
             {/* <Tooltip content="You can add multiple promotion codes">
@@ -82,6 +82,7 @@ const DiscountCode: React.FC<DiscountCodeProps> = ({ cart }) => {
                   id="promotion-input"
                   name="code"
                   type="text"
+                  aria-label={ukrainian ? "Промокод" : "Promotion code"}
                   autoFocus={false}
                   data-testid="discount-input"
                 />
@@ -89,7 +90,7 @@ const DiscountCode: React.FC<DiscountCodeProps> = ({ cart }) => {
                   variant="secondary"
                   data-testid="discount-apply-button"
                 >
-                  Apply
+                  {ukrainian ? "Застосувати" : "Apply"}
                 </SubmitButton>
               </div>
 
@@ -105,7 +106,7 @@ const DiscountCode: React.FC<DiscountCodeProps> = ({ cart }) => {
           <div className="w-full flex items-center">
             <div className="flex flex-col w-full">
               <Heading className="txt-medium mb-2">
-                Promotion(s) applied:
+                {ukrainian ? "Застосовані промокоди" : "Promotion(s) applied:"}
               </Heading>
 
               {promotions.map((promotion) => {
@@ -161,7 +162,7 @@ const DiscountCode: React.FC<DiscountCodeProps> = ({ cart }) => {
                       >
                         <Trash size={14} />
                         <span className="sr-only">
-                          Remove discount code from order
+                          {ukrainian ? "Видалити промокод" : "Remove discount code from order"}
                         </span>
                       </button>
                     )}

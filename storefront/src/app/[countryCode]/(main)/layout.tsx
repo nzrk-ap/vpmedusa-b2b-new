@@ -36,27 +36,28 @@ export default async function PageLayout(props: PageLayoutProps) {
 
   return (
     <OfferProvider>
-      <Nav />
+      <div className="storefront-shell">
+        <Nav countryCode={countryCode} />
 
-      {customer && cart && (
-        <CartMismatchBanner customer={customer} cart={cart} />
-      )}
+        {customer && cart && (
+          <CartMismatchBanner customer={customer} cart={cart} />
+        )}
 
-      {cart && (
-        <FreeShippingPriceNudge
-          variant="popup"
-          cart={cart}
-          shippingOptions={shippingOptions}
-        />
-      )}
+        {cart && (
+          <FreeShippingPriceNudge
+            variant="popup"
+            cart={cart}
+            shippingOptions={shippingOptions}
+          />
+        )}
 
-      <main className="relative pb-14">
-        {props.children}
-      </main>
+        <main className="storefront-main relative pb-14">
+          {props.children}
+        </main>
 
-      <OfferBar />
-
-      <Footer />
+        <Footer />
+        <OfferBar />
+      </div>
     </OfferProvider>
   )
 }

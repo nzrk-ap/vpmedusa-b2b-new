@@ -1,0 +1,14 @@
+.order-page :is(a, button, input):focus-visible {
+    outline: 2px solid #0155b5;
+    outline-offset: 2px;
+}
+
+.order-layout {
+    @apply grid items-start gap-4;
+}
+
+@screen lg {
+    .order-layout {
+        grid-template-columns: minmax(0, 1fr) clamp(18rem, 27vw, 23rem);
+    }
+}

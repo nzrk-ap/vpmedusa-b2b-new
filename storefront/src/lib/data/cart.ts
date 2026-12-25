@@ -3,7 +3,7 @@
 import { sdk } from "@lib/config"
 import medusaError from "@lib/util/medusa-error"
 import { HttpTypes } from "@medusajs/types"
-import { revalidateTag } from "next/cache"
+import { refresh, revalidateTag, updateTag } from "next/cache"
 import { redirect } from "next/navigation"
 import {
   getAuthHeaders,
@@ -15,6 +15,21 @@ import {
 } from "./cookies"
 import { getRegion } from "./regions"
 import { getLocale } from "@lib/data/locale-actions"
+
+async function refreshCart() {
+  const [cartTag, fulfillmentTag] = await Promise.all([
+    getCacheTag("carts"),
+    getCacheTag("fulfillment"),
+  ])
+  if (cartTag) {
+    updateTag(cartTag)
+  } else {
+    refresh()
+  }
+  if (fulfillmentTag) {
+    updateTag(fulfillmentTag)
+  }
+}
 
 /**
  * Retrieves a cart by its ID. If no ID is provided, it will use the cart ID from the cookies.
@@ -46,7 +61,7 @@ export async function retrieveCart(cartId?: string, fields?: string) {
       },
       headers,
       next,
-      cache: "force-cache",
+      cache: "tags" in next ? "force-cache" : "no-store",
     })
     .then(({ cart }: { cart: HttpTypes.StoreCart }) => cart)
     .catch(() => null)
@@ -76,14 +91,12 @@ export async function getOrSetCart(countryCode: string) {
 
     await setCartId(cart.id)
 
-    const cartCacheTag = await getCacheTag("carts")
-    revalidateTag(cartCacheTag)
+    await refreshCart()
   }
 
   if (cart && cart?.region_id !== region.id) {
     await sdk.store.cart.update(cart.id, { region_id: region.id }, {}, headers)
-    const cartCacheTag = await getCacheTag("carts")
-    revalidateTag(cartCacheTag)
+    await refreshCart()
   }
 
   return cart
@@ -103,12 +116,7 @@ export async function updateCart(data: HttpTypes.StoreUpdateCart) {
   return sdk.store.cart
     .update(cartId, data, {}, headers)
     .then(async ({ cart }: { cart: HttpTypes.StoreCart }) => {
-      const cartCacheTag = await getCacheTag("carts")
-      revalidateTag(cartCacheTag)
-
-      const fulfillmentCacheTag = await getCacheTag("fulfillment")
-      revalidateTag(fulfillmentCacheTag)
-
+      await refreshCart()
       return cart
     })
     .catch(medusaError)
@@ -147,14 +155,8 @@ export async function addToCart({
       {},
       headers
     )
-    .then(async () => {
-      const cartCacheTag = await getCacheTag("carts")
-      revalidateTag(cartCacheTag)
-
-      const fulfillmentCacheTag = await getCacheTag("fulfillment")
-      revalidateTag(fulfillmentCacheTag)
-    })
     .catch(medusaError)
+  await refreshCart()
 }
 
 export async function updateLineItem({
@@ -166,6 +168,10 @@ export async function updateLineItem({
 }) {
   if (!lineId) {
     throw new Error("Missing lineItem ID when updating line item")
+  }
+
+  if (!Number.isSafeInteger(quantity) || quantity < 1) {
+    throw new Error("Quantity must be a positive integer")
   }
 
   const cartId = await getCartId()
@@ -180,14 +186,8 @@ export async function updateLineItem({
 
   await sdk.store.cart
     .updateLineItem(cartId, lineId, { quantity }, {}, headers)
-    .then(async () => {
-      const cartCacheTag = await getCacheTag("carts")
-      revalidateTag(cartCacheTag)
-
-      const fulfillmentCacheTag = await getCacheTag("fulfillment")
-      revalidateTag(fulfillmentCacheTag)
-    })
     .catch(medusaError)
+  await refreshCart()
 }
 
 export async function deleteLineItem(lineId: string) {
@@ -207,14 +207,8 @@ export async function deleteLineItem(lineId: string) {
 
   await sdk.store.cart
     .deleteLineItem(cartId, lineId, {}, headers)
-    .then(async () => {
-      const cartCacheTag = await getCacheTag("carts")
-      revalidateTag(cartCacheTag)
-
-      const fulfillmentCacheTag = await getCacheTag("fulfillment")
-      revalidateTag(fulfillmentCacheTag)
-    })
     .catch(medusaError)
+  await refreshCart()
 }
 
 export async function setShippingMethod({
@@ -224,6 +218,9 @@ export async function setShippingMethod({
   cartId: string
   shippingMethodId: string
 }) {
+  if (cartId !== (await getCartId())) {
+    throw new Error("Missing active cart")
+  }
   const headers = {
     ...(await getAuthHeaders()),
   }
@@ -231,16 +228,18 @@ export async function setShippingMethod({
   return sdk.store.cart
     .addShippingMethod(cartId, { option_id: shippingMethodId }, {}, headers)
     .then(async () => {
-      const cartCacheTag = await getCacheTag("carts")
-      revalidateTag(cartCacheTag)
+      await refreshCart()
     })
     .catch(medusaError)
 }
 
 export async function initiatePaymentSession(
-  cart: HttpTypes.StoreCart,
   data: HttpTypes.StoreInitializePaymentSession
 ) {
+  const cart = await retrieveCart(undefined, "id,*payment_collection")
+  if (!cart) {
+    throw new Error("Missing active cart")
+  }
   const headers = {
     ...(await getAuthHeaders()),
   }
@@ -248,8 +247,7 @@ export async function initiatePaymentSession(
   return sdk.store.payment
     .initiatePaymentSession(cart, data, {}, headers)
     .then(async (resp) => {
-      const cartCacheTag = await getCacheTag("carts")
-      revalidateTag(cartCacheTag)
+      await refreshCart()
       return resp
     })
     .catch(medusaError)
@@ -266,16 +264,10 @@ export async function applyPromotions(codes: string[]) {
     ...(await getAuthHeaders()),
   }
 
-  return sdk.store.cart
+  await sdk.store.cart
     .update(cartId, { promo_codes: codes }, {}, headers)
-    .then(async () => {
-      const cartCacheTag = await getCacheTag("carts")
-      revalidateTag(cartCacheTag)
-
-      const fulfillmentCacheTag = await getCacheTag("fulfillment")
-      revalidateTag(fulfillmentCacheTag)
-    })
     .catch(medusaError)
+  await refreshCart()
 }
 
 export async function applyGiftCard(code: string) {
@@ -339,7 +331,7 @@ export async function setAddresses(currentState: unknown, formData: FormData) {
     if (!formData) {
       throw new Error("No form data found when setting addresses")
     }
-    const cartId = getCartId()
+    const cartId = await getCartId()
     if (!cartId) {
       throw new Error("No existing cart found when setting addresses")
     }
@@ -387,42 +379,42 @@ export async function setAddresses(currentState: unknown, formData: FormData) {
 }
 
 /**
- * Places an order for a cart. If no cart ID is provided, it will use the cart ID from the cookies.
+ * Places an order for the active cart stored in the checkout cookie.
  * @param cartId - optional - The ID of the cart to place an order for.
- * @returns The cart object if the order was successful, or null if not.
+ * Redirects on success and returns a user-facing error on failure.
  */
-export async function placeOrder(cartId?: string) {
-  const id = cartId || (await getCartId())
+export async function placeOrder(countryCode: string) {
+  const id = await getCartId()
 
   if (!id) {
-    throw new Error("No existing cart found when placing an order")
+    return { error: "Кошик недоступний. Поверніться до кошика й спробуйте ще раз." }
   }
 
   const headers = {
     ...(await getAuthHeaders()),
   }
 
-  const cartRes = await sdk.store.cart
-    .complete(id, {}, headers)
-    .then(async (cartRes) => {
-      const cartCacheTag = await getCacheTag("carts")
-      revalidateTag(cartCacheTag)
-      return cartRes
-    })
-    .catch(medusaError)
+  let cartRes: HttpTypes.StoreCompleteCartResponse
 
-  if (cartRes?.type === "order") {
-    const countryCode =
-      cartRes.order.shipping_address?.country_code?.toLowerCase()
-
-    const orderCacheTag = await getCacheTag("orders")
-    revalidateTag(orderCacheTag)
-
-    removeCartId()
-    redirect(`/${countryCode}/order/${cartRes?.order.id}/confirmed`)
+  try {
+    cartRes = await sdk.store.cart.complete(id, {}, headers)
+  } catch {
+    return { error: "Не вдалося оформити замовлення. Спробуйте ще раз." }
   }
 
-  return cartRes.cart
+  if (cartRes.type === "cart") {
+    return { error: cartRes.error?.message || "Не вдалося оформити замовлення. Спробуйте ще раз." }
+  }
+
+  await refreshCart()
+  const orderCacheTag = await getCacheTag("orders")
+  if (orderCacheTag) {
+    updateTag(orderCacheTag)
+  }
+  await removeCartId()
+  const fallbackCountry = /^[a-z]{2}$/.test(countryCode) ? countryCode : "ua"
+  const country = cartRes.order.shipping_address?.country_code?.toLowerCase() || fallbackCountry
+  redirect(`/${country}/order/${cartRes.order.id}/confirmed`)
 }
 
 /**

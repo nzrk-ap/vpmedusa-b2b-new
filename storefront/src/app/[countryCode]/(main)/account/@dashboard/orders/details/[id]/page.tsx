@@ -1,33 +1,24 @@
-import { retrieveOrder } from "@lib/data/orders"
+import { retrieveCustomer } from "@lib/data/customer"
+import { listOrders, retrieveOrder } from "@lib/data/orders"
 import OrderDetailsTemplate from "@modules/order/templates/order-details-template"
 import { Metadata } from "next"
-import { notFound } from "next/navigation"
+import { notFound, redirect } from "next/navigation"
 
-type Props = {
-  params: Promise<{ id: string }>
-}
+export const metadata: Metadata = { title: "Деталі замовлення" }
 
-export async function generateMetadata(props: Props): Promise<Metadata> {
-  const params = await props.params
-  const order = await retrieveOrder(params.id).catch(() => null)
+export default async function OrderDetailPage({
+  params,
+}: {
+  params: Promise<{ id: string; countryCode: string }>
+}) {
+  const { id, countryCode } = await params
+  const customer = await retrieveCustomer()
+  if (!customer) redirect(`/${countryCode}/account`)
 
-  if (!order) {
-    notFound()
-  }
+  const matches = await listOrders(1, 0, { id }).catch(() => [])
+  if (!matches.some((match) => match.id === id)) notFound()
 
-  return {
-    title: `Order #${order.display_id}`,
-    description: `View your order`,
-  }
-}
-
-export default async function OrderDetailPage(props: Props) {
-  const params = await props.params
-  const order = await retrieveOrder(params.id).catch(() => null)
-
-  if (!order) {
-    notFound()
-  }
-
+  const order = await retrieveOrder(id, true).catch(() => null)
+  if (!order || order.customer_id !== customer.id) notFound()
   return <OrderDetailsTemplate order={order} />
 }

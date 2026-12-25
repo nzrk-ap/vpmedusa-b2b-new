@@ -1,6 +1,7 @@
 "use client"
 
 import { useOffer } from "@lib/context/offer-context"
+import OfferQuantity from "@modules/store/components/offer-quantity"
 
 export default function PriceRowSelect({
   id,
@@ -19,64 +20,21 @@ export default function PriceRowSelect({
   const selected = isSelected(sku)
   const qty = getQty(sku)
 
-  // Важливо: НЕ викликаємо preventDefault тут — клік по <label> навколо
-  // чекбокса сам делегує клік на <input>, і preventDefault() на цій події
-  // іноді скасовував саме це перемикання (звідси й був глюк "не відмічається").
-  // stopPropagation достатньо, щоб клік не поліз кудись вище.
-  const stopBubble = (e: React.SyntheticEvent) => {
-    e.stopPropagation()
-  }
-
   return (
-    <div className="flex items-center gap-x-2 shrink-0" onClick={stopBubble}>
-      {/* Кількість — щільний степер у стилі Porto */}
-      <div
-        className={`flex items-center border rounded-sm overflow-hidden h-7 transition-opacity ${
-          selected ? "border-ui-border-base opacity-100" : "border-ui-border-base opacity-40 pointer-events-none"
-        }`}
-      >
-        <button
-          type="button"
-          aria-label="Зменшити кількість"
-          className="w-6 h-full flex items-center justify-center text-[12px] text-ui-fg-subtle hover:bg-gray-100 hover:text-blue-700"
-          onClick={(e) => {
-            stopBubble(e)
-            setQty(sku, qty - 1)
-          }}
-        >
-          −
-        </button>
-        <input
-          type="number"
-          min={1}
-          value={qty}
-          onClick={stopBubble}
-          onChange={(e) => setQty(sku, Number(e.target.value))}
-          className="w-9 h-full text-center text-[12px] border-x border-ui-border-base focus:outline-none [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
-        />
-        <button
-          type="button"
-          aria-label="Збільшити кількість"
-          className="w-6 h-full flex items-center justify-center text-[12px] text-ui-fg-subtle hover:bg-gray-100 hover:text-blue-700"
-          onClick={(e) => {
-            stopBubble(e)
-            setQty(sku, qty + 1)
-          }}
-        >
-          +
-        </button>
-      </div>
-
-      {/* Чекбокс вибору позиції для КП */}
-      <label className="flex items-center justify-center w-7 h-7 cursor-pointer">
+    <div className="catalog-price-controls offer-controls flex items-center gap-2">
+      <OfferQuantity
+        sku={sku}
+        quantity={qty}
+        disabled={!selected}
+        onChange={(quantity) => setQty(sku, quantity)}
+      />
+      <label className="flex h-10 w-10 cursor-pointer items-center justify-center small:h-8 small:w-8">
         <input
           type="checkbox"
+          aria-label={`Вибрати ${sku} для комерційної пропозиції`}
           checked={selected}
-          onChange={(e) => {
-            e.stopPropagation()
-            toggle({ id, sku, title, price, currency }, e.target.checked)
-          }}
-          className="w-4 h-4 accent-blue-600 cursor-pointer"
+          onChange={event => toggle({ id, sku, title, price, currency }, event.target.checked)}
+          className="h-4 w-4 cursor-pointer accent-[#0155b5]"
         />
       </label>
     </div>

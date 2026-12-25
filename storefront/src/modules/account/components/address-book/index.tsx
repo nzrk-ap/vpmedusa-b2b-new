@@ -1,28 +1,19 @@
-import React from "react"
-
+import { HttpTypes } from "@medusajs/types"
 import AddAddress from "../address-card/add-address"
 import EditAddress from "../address-card/edit-address-modal"
-import { HttpTypes } from "@medusajs/types"
 
-type AddressBookProps = {
+export default function AddressBook({ customer, region }: {
   customer: HttpTypes.StoreCustomer
   region: HttpTypes.StoreRegion
-}
-
-const AddressBook: React.FC<AddressBookProps> = ({ customer, region }) => {
-  const { addresses } = customer
+}) {
+  const addresses = customer.addresses ?? []
   return (
-    <div className="w-full">
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 flex-1 mt-4">
+    <>
+      {!addresses.length && <p className="mb-3 text-sm text-ui-fg-subtle" data-testid="empty-address-book">У вас ще немає збережених адрес.</p>}
+      <div className="grid grid-cols-1 items-start gap-3 md:grid-cols-2">
         <AddAddress region={region} addresses={addresses} />
-        {addresses.map((address) => {
-          return (
-            <EditAddress region={region} address={address} key={address.id} />
-          )
-        })}
+        {addresses.map((address) => <EditAddress region={region} address={address} key={address.id} />)}
       </div>
-    </div>
+    </>
   )
 }
-
-export default AddressBook

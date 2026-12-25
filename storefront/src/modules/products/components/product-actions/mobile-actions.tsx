@@ -1,6 +1,6 @@
 import { Dialog, Transition } from "@headlessui/react"
 import { Button, clx } from "@medusajs/ui"
-import React, { Fragment, useMemo } from "react"
+import React, { Fragment } from "react"
 
 import useToggleState from "@lib/hooks/use-toggle-state"
 import ChevronDown from "@modules/common/icons/chevron-down"
@@ -16,7 +16,9 @@ type MobileActionsProps = {
   variant?: HttpTypes.StoreProductVariant
   options: Record<string, string | undefined>
   updateOptions: (title: string, value: string) => void
-  inStock?: boolean
+  canAdd: boolean
+  actionLabel: string
+  error: string | null
   handleAddToCart: () => void
   isAdding?: boolean
   show: boolean
@@ -28,7 +30,9 @@ const MobileActions: React.FC<MobileActionsProps> = ({
   variant,
   options,
   updateOptions,
-  inStock,
+  canAdd,
+  actionLabel,
+  error,
   handleAddToCart,
   isAdding,
   show,
@@ -36,19 +40,12 @@ const MobileActions: React.FC<MobileActionsProps> = ({
 }) => {
   const { state, open, close } = useToggleState()
 
-  const price = getProductPrice({
+  const { variantPrice, cheapestPrice } = getProductPrice({
     product: product,
     variantId: variant?.id,
   })
 
-  const selectedPrice = useMemo(() => {
-    if (!price) {
-      return null
-    }
-    const { variantPrice, cheapestPrice } = price
-
-    return variantPrice || cheapestPrice || null
-  }, [price])
+  const selectedPrice = variant ? variantPrice : cheapestPrice
 
   const isSimple = isSimpleProduct(product)
 
@@ -73,11 +70,10 @@ const MobileActions: React.FC<MobileActionsProps> = ({
             className="bg-white flex flex-col gap-y-3 justify-center items-center text-large-regular p-4 h-full w-full border-t border-gray-200"
             data-testid="mobile-actions"
           >
-            <div className="flex items-center gap-x-2">
-              <span data-testid="mobile-title">{product.title}</span>
-              <span>—</span>
+            <div className="flex w-full min-w-0 items-center justify-between gap-2 text-sm">
+              <span data-testid="mobile-title" className="min-w-0 truncate">{product.title}</span>
               {selectedPrice ? (
-                <div className="flex items-end gap-x-2 text-ui-fg-base">
+                <div className="flex shrink-0 items-end gap-x-2 text-ui-fg-base">
                   {selectedPrice.price_type === "sale" && (
                     <p>
                       <span className="line-through text-small-regular">
@@ -94,40 +90,36 @@ const MobileActions: React.FC<MobileActionsProps> = ({
                     {selectedPrice.calculated_price}
                   </span>
                 </div>
-              ) : (
-                <div></div>
-              )}
+              ) : null}
             </div>
+            {error && <p aria-hidden="true" className="text-sm text-red-700">{error}</p>}
             <div className={clx("grid grid-cols-2 w-full gap-x-4", {
               "!grid-cols-1": isSimple
             })}>
               {!isSimple && <Button
                 onClick={open}
+                disabled={optionsDisabled}
                 variant="secondary"
                 className="w-full"
                 data-testid="mobile-actions-button"
               >
-                <div className="flex items-center justify-between w-full">
-                  <span>
+                <div className="flex w-full min-w-0 items-center justify-between gap-1">
+                  <span className="truncate">
                     {variant
                       ? Object.values(options).join(" / ")
-                      : "Select Options"}
+                      : "Виберіть варіант"}
                   </span>
-                  <ChevronDown />
+                    <ChevronDown className="shrink-0" />
                 </div>
               </Button>}
               <Button
                 onClick={handleAddToCart}
-                disabled={!inStock || !variant}
+                disabled={!canAdd}
                 className="w-full"
                 isLoading={isAdding}
                 data-testid="mobile-cart-button"
               >
-                {!variant
-                  ? "Select variant"
-                  : !inStock
-                  ? "Out of stock"
-                  : "Add to cart"}
+                {actionLabel}
               </Button>
             </div>
           </div>
@@ -162,9 +154,11 @@ const MobileActions: React.FC<MobileActionsProps> = ({
                   className="w-full h-full transform overflow-hidden text-left flex flex-col gap-y-3"
                   data-testid="mobile-actions-modal"
                 >
+                  <Dialog.Title className="sr-only">Варіанти товару</Dialog.Title>
                   <div className="w-full flex justify-end pr-6">
                     <button
                       onClick={close}
+                      aria-label="Закрити варіанти"
                       className="bg-white w-12 h-12 rounded-full text-ui-fg-base flex justify-center items-center"
                       data-testid="close-modal-button"
                     >

@@ -1,79 +1,25 @@
 "use client"
 
-import { useActionState } from "react"
 import { createTransferRequest } from "@lib/data/orders"
-import { Text, Heading, Input, IconButton } from "@medusajs/ui"
+import ErrorMessage from "@modules/checkout/components/error-message"
 import { SubmitButton } from "@modules/checkout/components/submit-button"
-import { CheckCircleMiniSolid, XCircleSolid } from "@medusajs/icons"
-import { useState } from "react"
+import Input from "@modules/common/components/input"
+import { useActionState, useState } from "react"
 
 export default function TransferRequestForm() {
-  const [dismissedOrderId, setDismissedOrderId] = useState<string | null>(null)
-
-  const [state, formAction] = useActionState(createTransferRequest, {
-    success: false,
-    error: null,
-    order: null,
-  })
-
-  const showSuccess =
-    state.success && state.order && state.order.id !== dismissedOrderId
+  const [id, setId] = useState("")
+  const [result, action, pending] = useActionState(createTransferRequest, { success: false, error: null })
 
   return (
-    <div className="flex flex-col gap-y-4 w-full">
-      <div className="grid sm:grid-cols-2 items-center gap-x-8 gap-y-4 w-full">
-        <div className="flex flex-col gap-y-1">
-          <Heading level="h3" className="text-lg text-neutral-950">
-            Order transfers
-          </Heading>
-          <Text className="text-base-regular text-neutral-500">
-            Can&apos;t find the order you are looking for?
-            <br /> Connect an order to your account.
-          </Text>
-        </div>
-        <form
-          action={formAction}
-          className="flex flex-col gap-y-1 sm:items-end"
-          onSubmit={() => setDismissedOrderId(null)}
-        >
-          <div className="flex flex-col gap-y-2 w-full">
-            <Input className="w-full" name="order_id" placeholder="Order ID" />
-            <SubmitButton
-              variant="secondary"
-              className="w-fit whitespace-nowrap self-end"
-            >
-              Request transfer
-            </SubmitButton>
-          </div>
-        </form>
-      </div>
-      {!state.success && state.error && (
-        <Text className="text-base-regular text-rose-500 text-right">
-          {state.error}
-        </Text>
-      )}
-      {showSuccess && (
-        <div className="flex justify-between p-4 bg-neutral-50 shadow-borders-base w-full self-stretch items-center">
-          <div className="flex gap-x-2 items-center">
-            <CheckCircleMiniSolid className="w-4 h-4 text-emerald-500" />
-            <div className="flex flex-col gap-y-1">
-              <Text className="text-medim-pl text-neutral-950">
-                Transfer for order {state.order?.id} requested
-              </Text>
-              <Text className="text-base-regular text-neutral-600">
-                Transfer request email sent to {state.order?.email}
-              </Text>
-            </div>
-          </div>
-          <IconButton
-            variant="transparent"
-            className="h-fit"
-            onClick={() => setDismissedOrderId(state.order?.id ?? null)}
-          >
-            <XCircleSolid className="w-4 h-4 text-neutral-500" />
-          </IconButton>
-        </div>
-      )}
-    </div>
+    <section className="account-panel" aria-labelledby="order-transfer-heading">
+      <h2 className="mb-2 font-semibold" id="order-transfer-heading">Додати замовлення до кабінету</h2>
+      <p className="mb-3 text-sm text-ui-fg-subtle">Введіть ідентифікатор замовлення з підтвердження. Власник отримає запит, який зможе підтвердити або відхилити.</p>
+      <form className="grid max-w-xl items-start gap-3 sm:grid-cols-[1fr_auto]" action={action}>
+        <Input label="Ідентифікатор замовлення" name="order_id" value={id} onChange={(event) => setId(event.currentTarget.value)} required data-testid="transfer-order-id" />
+        <SubmitButton className="account-primary" data-testid="request-transfer">Надіслати запит</SubmitButton>
+      </form>
+      {!pending && <ErrorMessage error={result.error} data-testid="transfer-request-error" />}
+      {!pending && result.success && <p role="status" className="mt-3 text-sm text-green-700" data-testid="transfer-request-success">Запит на передачу замовлення надіслано.</p>}
+    </section>
   )
 }

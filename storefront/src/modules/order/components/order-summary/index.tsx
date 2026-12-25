@@ -1,60 +1,32 @@
 import { convertToLocale } from "@lib/util/money"
 import { HttpTypes } from "@medusajs/types"
 
-type OrderSummaryProps = {
-  order: HttpTypes.StoreOrder
-}
-
-const OrderSummary = ({ order }: OrderSummaryProps) => {
-  const getAmount = (amount?: number | null) => {
-    if (!amount) {
-      return
-    }
-
-    return convertToLocale({
-      amount,
-      currency_code: order.currency_code,
-    })
-  }
+export default function OrderSummary({ order }: { order: HttpTypes.StoreOrder }) {
+  const rows = [
+    { label: "Проміжний підсумок", amount: order.subtotal },
+    { label: "Доставка", amount: order.shipping_total },
+    { label: "Податки", amount: order.tax_total },
+    ...(order.discount_total > 0 ? [{ label: "Знижка", amount: -order.discount_total }] : []),
+    ...(order.gift_card_total > 0 ? [{ label: "Подарункова картка", amount: -order.gift_card_total }] : []),
+  ]
 
   return (
-    <div>
-      <h2 className="text-base-semi">Order Summary</h2>
-      <div className="text-small-regular text-ui-fg-base my-2">
-        <div className="flex items-center justify-between text-base-regular text-ui-fg-base mb-2">
-          <span>Subtotal</span>
-          <span>{getAmount(order.subtotal)}</span>
-        </div>
-        <div className="flex flex-col gap-y-1">
-          {order.discount_total > 0 && (
-            <div className="flex items-center justify-between">
-              <span>Discount</span>
-              <span>- {getAmount(order.discount_total)}</span>
-            </div>
-          )}
-          {order.gift_card_total > 0 && (
-            <div className="flex items-center justify-between">
-              <span>Discount</span>
-              <span>- {getAmount(order.gift_card_total)}</span>
-            </div>
-          )}
-          <div className="flex items-center justify-between">
-            <span>Shipping</span>
-            <span>{getAmount(order.shipping_total)}</span>
+    <section className="account-panel" aria-labelledby="order-summary-title">
+      <h2 className="mb-3 text-lg font-semibold" id="order-summary-title">Підсумок замовлення</h2>
+      <dl className="grid gap-2 text-sm">
+        {rows.filter(({ amount }) => typeof amount === "number").map(({ label, amount }) => (
+          <div className="flex justify-between gap-3" key={label}>
+            <dt>{label}</dt>
+            <dd className="text-right tabular-nums">{convertToLocale({ amount, currency_code: order.currency_code })}</dd>
           </div>
-          <div className="flex items-center justify-between">
-            <span>Taxes</span>
-            <span>{getAmount(order.tax_total)}</span>
-          </div>
+        ))}
+        <div className="mt-1 flex justify-between gap-3 border-t border-ui-border-base pt-3 font-semibold">
+          <dt>Разом</dt>
+          <dd className="text-right tabular-nums" data-testid="order-total" data-value={order.total}>
+            {convertToLocale({ amount: order.total, currency_code: order.currency_code })}
+          </dd>
         </div>
-        <div className="h-px w-full border-b border-gray-200 border-dashed my-4" />
-        <div className="flex items-center justify-between text-base-regular text-ui-fg-base mb-2">
-          <span>Total</span>
-          <span>{getAmount(order.total)}</span>
-        </div>
-      </div>
-    </div>
+      </dl>
+    </section>
   )
 }
-
-export default OrderSummary

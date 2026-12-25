@@ -2,15 +2,12 @@ import { Metadata } from "next"
 import { notFound } from "next/navigation"
 import { getCategoryByHandle, listCategories } from "@lib/data/categories"
 import { listRegionalStaticParams } from "@lib/util/regional-static-params"
-import StoreTemplate from "@modules/store/templates"
-import { SortOptions } from "@modules/store/components/refinement-list/sort-products"
+import CategoryTemplate from "@modules/categories/templates"
+import { readListingQuery, type ListingQuery } from "@modules/store/components/listing-query"
 
 type Props = {
   params: Promise<{ category: string[]; countryCode: string }>
-  searchParams: Promise<{
-    sortBy?: SortOptions
-    page?: string
-  }>
+  searchParams: Promise<ListingQuery>
 }
 
 export async function generateStaticParams() {
@@ -39,7 +36,6 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
 export default async function CategoryPage(props: Props) {
   const params = await props.params
   const searchParams = await props.searchParams
-  const { sortBy, page } = searchParams
 
   // Фільтруємо масив, щоб виключити випадкове потрапляння 'categories' в шлях
   const cleanCategoryArray = params.category.filter(c => c !== "categories")
@@ -47,16 +43,19 @@ export default async function CategoryPage(props: Props) {
 
   if (!handle) return notFound()
 
-  const category = await getCategoryByHandle([handle]).catch(() => null)
+  const [category, allCategories] = await Promise.all([
+    getCategoryByHandle([handle]).catch(() => null),
+    listCategories(),
+  ])
 
   if (!category) {
     return notFound()
   }
 
   return (
-    <StoreTemplate
-      sortBy={sortBy}
-      page={page}
+    <CategoryTemplate
+      listing={readListingQuery(searchParams)}
+      allCategories={allCategories}
       countryCode={params.countryCode}
       category={category}
     />

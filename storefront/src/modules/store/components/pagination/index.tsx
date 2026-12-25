@@ -79,18 +79,18 @@ export function Pagination({
     return buttons
   }
 
-  if (totalPages <= 1) return null
+  if (totalPages < 1 || (totalPages === 1 && page === 1)) return null
 
   return (
     <div className="flex justify-center w-full mt-12">
       <div
-        className="inline-flex items-center gap-1 bg-white border border-ui-border-base rounded-lg shadow-sm p-1.5"
+        className="inline-flex max-w-full flex-wrap items-center justify-center gap-1 rounded-lg border border-ui-border-base bg-white p-1.5 shadow-sm"
         data-testid={dataTestid}
       >
         <button
           aria-label="Попередня сторінка"
-          onClick={() => goToPage(page - 1)}
-          disabled={page === 1}
+          onClick={() => goToPage(Math.min(page - 1, totalPages))}
+          disabled={page <= 1}
           className="w-[34px] h-[34px] flex items-center justify-center rounded-md text-[#0155b5] hover:bg-[#0155b5]/10 disabled:text-gray-300 disabled:hover:bg-transparent transition-colors"
         >
           <svg width="7" height="12" viewBox="0 0 7 12" fill="none"><path d="M6 1L1 6L6 11" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" /></svg>
@@ -101,7 +101,7 @@ export function Pagination({
         <button
           aria-label="Наступна сторінка"
           onClick={() => goToPage(page + 1)}
-          disabled={page === totalPages}
+          disabled={page >= totalPages}
           className="w-[34px] h-[34px] flex items-center justify-center rounded-md text-[#0155b5] hover:bg-[#0155b5]/10 disabled:text-gray-300 disabled:hover:bg-transparent transition-colors"
         >
           <svg width="7" height="12" viewBox="0 0 7 12" fill="none"><path d="M1 1L6 6L1 11" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" /></svg>

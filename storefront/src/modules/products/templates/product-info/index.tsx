@@ -1,5 +1,5 @@
 import { HttpTypes } from "@medusajs/types"
-import { Heading, Text } from "@medusajs/ui"
+import { Text } from "@medusajs/ui"
 
 type ProductInfoProps = {
   product: HttpTypes.StoreProduct
@@ -16,16 +16,7 @@ const ProductInfo = ({ product }: ProductInfoProps) => {
 
   return (
     <div id="product-info">
-      <div className="flex flex-col gap-y-4 lg:max-w-[500px] mx-auto">
-
-        {/* Назва */}
-        <Heading
-          level="h2"
-          className="text-2xl leading-tight text-ui-fg-base font-bold uppercase font-sans"
-          data-testid="product-title"
-        >
-          {product.title}
-        </Heading>
+      <div className="flex flex-col gap-y-4 [overflow-wrap:anywhere]">
 
         {/* Бренд / серія / колір / ступінь захисту */}
         {(brand || series || color || ipProtection) && (
@@ -57,12 +48,6 @@ const ProductInfo = ({ product }: ProductInfoProps) => {
           </Text>
         )}
 
-        {/* SKU */}
-        {product.variants?.[0]?.sku && (
-          <p className="text-xs text-ui-fg-muted font-mono">
-            Артикул: {product.variants[0].sku}
-          </p>
-        )}
       </div>
     </div>
   )
