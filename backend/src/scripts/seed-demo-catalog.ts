@@ -1,7 +1,7 @@
 import type { ExecArgs, IProductModuleService } from "@medusajs/framework/types"
 import { ContainerRegistrationKeys, Modules } from "@medusajs/framework/utils"
 import { batchLinkProductsToCategoryWorkflow, createProductCategoriesWorkflow } from "@medusajs/medusa/core-flows"
-import { backfillDemoProductImages, demoImageUrls, publishDemoProducts } from "./seed"
+import { backfillDemoProductImages, backfillDemoProductPrices, demoImageUrls, publishDemoProducts } from "./seed"
 
 const productTypes = [
   { title: "Вимикач", imageUrl: demoImageUrls.switch, category: { name: "Вимикачі", handle: "demo-switches" } },
@@ -23,7 +23,7 @@ const demoProducts = Array.from({ length: productCount }, (_, index) => {
     imageUrl: type.imageUrl,
     categoryHandle: type.category.handle,
     variants: [
-      { color: "Білий", sku: `DEMO-CATALOG-${number}`, uah: 79 + index * 5, other: 3 + index },
+      { color: "Білий", sku: `DEMO-CATALOG-${number}`, uah: 79 + index * 5 },
     ],
   }
 })
@@ -43,6 +43,7 @@ export default async function seedDemoCatalog({ container }: ExecArgs) {
   const existingIds = new Set(existing.map(product => product.id))
   const missing = demoProducts.filter(product => !existingIds.has(product.id))
   await publishDemoProducts(container, missing)
+  await backfillDemoProductPrices(container, existing, demoProducts)
   await backfillDemoProductImages(container, existing, demoProducts)
 
   const pendingIds = new Set([

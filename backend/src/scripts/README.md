@@ -71,10 +71,11 @@ npm run seed:demo --prefix backend
 ```
 
 The script publishes demo products with Medusa IDs `prod_demo_catalog_001` through
-`prod_demo_catalog_100`. Each run checks those IDs and imports only missing
-products. Products with an existing ID, including soft-deleted products, are
-skipped.
+`prod_demo_catalog_100` and prices them in UAH. Rerunning the seed adds missing
+base UAH prices to existing active demo products and preserves their current
+prices. Soft-deleted products stay deleted.
 
-The store needs a configured region and an active sales channel. The script uses
-the default sales channel, or the only active channel if no default is set.
+Displaying the UAH prices in the storefront requires a region with UAH as its
+currency. The script uses the default sales channel, or the only active channel
+if no default is set.
 Set `DEMO_SALES_CHANNEL_ID` to select a specific channel.
