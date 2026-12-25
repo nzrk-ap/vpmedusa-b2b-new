@@ -54,7 +54,7 @@ async function strapiFetch(path: string) {
   try {
     const res = await fetch(`${STRAPI_URL}/api${path}`, {
       headers: {
-        Authorization: `Bearer ${STRAPI_TOKEN}`,
+        ...(STRAPI_TOKEN && { Authorization: `Bearer ${STRAPI_TOKEN}` }),
         "Content-Type": "application/json",
       },
       cache: "no-store",

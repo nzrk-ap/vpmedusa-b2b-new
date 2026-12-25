@@ -22,26 +22,29 @@
  *    вибору.
  */
 
-import { useRouter } from "next/navigation"
+import { useParams, useRouter } from "next/navigation"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
 import PortoListbox from "@modules/common/components/porto-listbox"
 import BreadcrumbArrow from "@modules/common/components/breadcrumb-arrow"
 import { Fragment } from "react"
 import type { StrapiCategory } from "@lib/data/strapi"
+import type { CatalogCategoryLink } from "@lib/data/catalog-navigation"
 
 type Props = {
   allCategories: StrapiCategory[]
   currentSlug?: string
+  rootLinks?: CatalogCategoryLink[]
 }
 
-export default function CatalogBreadcrumb({ allCategories, currentSlug }: Props) {
+export default function CatalogBreadcrumb({ allCategories, currentSlug, rootLinks = [] }: Props) {
   const router = useRouter()
+  const { countryCode } = useParams<{ countryCode: string }>()
 
   const bySlug = new Map(allCategories.map((c) => [c.slug, c]))
   const roots = allCategories.filter((c) => !c.parent)
 
   const goTo = (slug: string) => {
-    if (slug) router.push(`/catalog/${slug}`)
+    if (slug) router.push(`/${countryCode}/catalog/${slug}`)
   }
 
   // ─── РЕЖИМ 1: корінь каталогу (/catalog, категорія ще не обрана) ──────────
@@ -52,15 +55,17 @@ export default function CatalogBreadcrumb({ allCategories, currentSlug }: Props)
           Головна
         </LocalizedClientLink>
         <BreadcrumbArrow />
-        <PortoListbox
-          value=""
-          onChange={goTo}
-          isActive={true}
-          options={[
-            { value: "", label: "Каталог" },
-            ...roots.map((r) => ({ value: r.slug, label: r.name })),
-          ]}
-        />
+        {rootLinks.some(link => link.parentKey === null) ? (
+          <PortoListbox
+            value=""
+            onChange={href => { if (href) router.push(`/${countryCode}${href}`) }}
+            isActive={true}
+            options={[
+              { value: "", label: "Каталог" },
+              ...rootLinks.filter(link => link.parentKey === null).map(link => ({ value: link.href, label: link.name })),
+            ]}
+          />
+        ) : <span aria-current="page">Каталог</span>}
       </nav>
     )
   }

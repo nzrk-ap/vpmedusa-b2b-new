@@ -76,6 +76,10 @@ cd nextjs-starter-medusa/
 mv .env.template .env.local
 ```
 
+To show the call button in the header, set `STOREFRONT_SUPPORT_PHONE` in
+`.env.local` or the server environment to the store's business phone number.
+Use international format for callers outside the store's country.
+
 ### Install dependencies
 
 Use Yarn to install all dependencies.

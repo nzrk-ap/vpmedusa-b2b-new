@@ -1,5 +1,6 @@
 import { Metadata } from "next"
 import { notFound } from "next/navigation"
+import { strapiCategoryLinks } from "@lib/data/catalog-navigation"
 import {
   getStrapiCategoryBySlug,
   getStrapiProductSkusByCategoryTree,
@@ -12,6 +13,7 @@ import { listCategoryProducts } from "@lib/data/products"
 import { ProductResults, ProductResultsError } from "@modules/store/templates/paginated-products"
 import CategoryFilters from "@modules/categories/components/category-filters"
 import CatalogBreadcrumb from "@modules/categories/components/catalog-breadcrumb"
+import CategorySidebar from "@modules/categories/components/category-sidebar"
 import CatalogLayout from "@modules/store/templates/catalog-layout"
 import CatalogSidebar from "@modules/store/components/catalog-sidebar"
 import ProductToolbar from "@modules/store/components/product-toolbar"
@@ -91,9 +93,14 @@ export default async function CategoryPage(props: Props) {
     <CatalogLayout
       title={category.name}
       breadcrumb={<CatalogBreadcrumb allCategories={allCategories} currentSlug={slug} />}
-      sidebar={Object.values(facets).some(options => options.length > 0) && (
-        <CatalogSidebar label="Фільтри"><CategoryFilters facets={facets} /></CatalogSidebar>
-      )}
+      sidebar={
+        <div className="min-w-0 space-y-4 md:space-y-8">
+          <CategorySidebar categories={strapiCategoryLinks(allCategories)} countryCode={countryCode} currentKey={slug} />
+          {Object.values(facets).some(options => options.length > 0) && (
+            <CatalogSidebar label="Фільтри"><CategoryFilters facets={facets} /></CatalogSidebar>
+          )}
+        </div>
+      }
       toolbar={<ProductToolbar
         currentView={viewMode}
         sortBy={sortBy}

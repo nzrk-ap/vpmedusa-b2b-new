@@ -5,6 +5,7 @@ import {
   PopoverPanel,
   Transition,
 } from "@headlessui/react"
+import { ShoppingBagIcon } from "@heroicons/react/24/outline"
 import { convertToLocale } from "@lib/util/money"
 import { HttpTypes } from "@medusajs/types"
 import { Button } from "@medusajs/ui"
@@ -75,16 +76,26 @@ const CartDropdown = ({
 
   return (
     <div
-      className="h-full z-50"
       onMouseEnter={openAndCancel}
       onMouseLeave={close}
     >
-      <Popover className="relative h-full">
+      <Popover className="relative">
         <LocalizedClientLink
-          className="flex min-h-10 items-center whitespace-nowrap"
+          className="relative inline-flex size-11 items-center justify-center rounded align-middle hover:text-[#0155b5]"
           href="/cart"
+          aria-label={`Кошик (${totalItems})`}
           data-testid="nav-cart-link"
-        >{`Кошик (${totalItems})`}</LocalizedClientLink>
+        >
+          <ShoppingBagIcon aria-hidden="true" className="size-7 lg:size-8" />
+          {totalItems > 0 && (
+            <span
+              aria-hidden="true"
+              className="absolute right-0 top-0 inline-flex min-h-[18px] min-w-[18px] items-center justify-center rounded-full bg-[#b91c1c] px-1 text-[11px] font-bold leading-none text-white"
+            >
+              {totalItems}
+            </span>
+          )}
+        </LocalizedClientLink>
         <Transition
           show={cartDropdownOpen}
           as={Fragment}
@@ -97,7 +108,7 @@ const CartDropdown = ({
         >
           <PopoverPanel
             static
-            className="storefront-navbar-menu hidden small:block absolute top-[calc(100%+1px)] right-0 bg-white border-x border-b border-gray-200 w-[420px] text-ui-fg-base"
+            className="absolute right-0 top-full z-[110] hidden w-[420px] overflow-hidden rounded-md border border-gray-200 bg-white text-ui-fg-base shadow-xl lg:block"
             data-testid="nav-cart-dropdown"
           >
             <div className="p-4 flex items-center justify-center">

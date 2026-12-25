@@ -2,15 +2,13 @@
 
 import { Popover, PopoverButton, PopoverPanel } from "@headlessui/react"
 import { ChevronDown, MagnifyingGlass } from "@medusajs/icons"
-import type { StrapiCategory } from "@lib/data/strapi"
+import type { CatalogCategoryLink } from "@lib/data/catalog-navigation"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
 
-export default function NavbarClient({ categories, children }: {
-  categories: StrapiCategory[]
-  children: React.ReactNode
+export default function NavbarClient({ categories }: {
+  categories: CatalogCategoryLink[]
 }) {
-  const availableCategories = categories.filter(category => category.slug)
-  const roots = availableCategories.filter(category => !category.parent && category.slug !== "asfora")
+  const roots = categories.filter(category => category.parentKey === null)
 
   return (
     <nav aria-label="Навігація магазину" className="storefront-navbar sticky top-0 z-[100] w-full border-b border-[#014a9c] bg-[#0155b5] text-white shadow-md">
@@ -28,14 +26,14 @@ export default function NavbarClient({ categories, children }: {
                 {({ close }) => (
                   <ul className="grid gap-4 sm:grid-cols-2">
                     {roots.map(root => (
-                      <li key={root.slug} className="min-w-0">
-                        <LocalizedClientLink href={`/catalog/${root.slug}`} onClick={() => close()} className="block break-words py-1 font-semibold">
+                      <li key={root.key} className="min-w-0">
+                        <LocalizedClientLink href={root.href} onClick={() => close()} className="block break-words py-1 font-semibold">
                           {root.name}
                         </LocalizedClientLink>
                         <ul>
-                          {availableCategories.filter(category => category.parent?.slug === root.slug).map(category => (
-                            <li key={category.slug}>
-                              <LocalizedClientLink href={`/catalog/${category.slug}`} onClick={() => close()} className="block break-words py-1 pl-3 text-sm">
+                          {categories.filter(category => category.parentKey === root.key).map(category => (
+                            <li key={category.key}>
+                              <LocalizedClientLink href={category.href} onClick={() => close()} className="block break-words py-1 pl-3 text-sm">
                                 {category.name}
                               </LocalizedClientLink>
                             </li>
@@ -54,7 +52,6 @@ export default function NavbarClient({ categories, children }: {
             <MagnifyingGlass aria-hidden="true" />
             <span className="hidden sm:inline">Пошук</span>
           </LocalizedClientLink>
-          {children}
         </div>
       </div>
     </nav>

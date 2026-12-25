@@ -1,5 +1,6 @@
 import { Suspense } from "react"
 import type { HttpTypes } from "@medusajs/types"
+import type { CatalogCategoryLink } from "@lib/data/catalog-navigation"
 import type { StrapiCategory } from "@lib/data/strapi"
 import CategorySidebar from "@modules/categories/components/category-sidebar"
 import ImageGallery from "@modules/products/components/image-gallery"
@@ -11,7 +12,7 @@ import ProductBreadcrumb from "@modules/products/components/product-breadcrumb"
 import SkeletonRelatedProducts from "@modules/skeletons/templates/skeleton-related-products"
 import ProductActionsWrapper from "./product-actions-wrapper"
 
-export default function ProductTemplate({ product, region, countryCode, images, thumbnail, allCategories, leafSlug }: {
+export default function ProductTemplate({ product, region, countryCode, images, thumbnail, allCategories, leafSlug, categoryLinks }: {
   product: HttpTypes.StoreProduct
   region: HttpTypes.StoreRegion
   countryCode: string
@@ -19,22 +20,23 @@ export default function ProductTemplate({ product, region, countryCode, images, 
   thumbnail?: string
   allCategories: StrapiCategory[]
   leafSlug: string | null
+  categoryLinks: CatalogCategoryLink[]
 }) {
-  const hasCategories = allCategories.some(category => !category.parent && category.slug && category.slug !== "asfora")
+  const hasCategories = categoryLinks.some(category => category.parentKey === null)
+  const currentCategory = categoryLinks.find(category => category.href === `/catalog/${leafSlug}`)
+    ?? categoryLinks.find(category => product.categories?.some(item => category.href === `/categories/${item.handle}`))
   return (
     <div className="porto-container py-6 md:py-8">
       <ProductBreadcrumb allCategories={allCategories} leafSlug={leafSlug} productTitle={product.title} />
-      <div className={hasCategories ? "grid items-start gap-6 lg:grid-cols-[minmax(12rem,15rem)_minmax(0,1fr)]" : "min-w-0"}>
+      <div className={hasCategories ? "grid items-start gap-6 md:grid-cols-[minmax(12rem,min(28%,20rem))_minmax(0,1fr)] md:gap-8" : "min-w-0"}>
         {hasCategories && (
-          <aside className="hidden rounded-md border border-gray-200 p-3 lg:block">
-            <CategorySidebar categories={allCategories} currentSlug={leafSlug || ""} />
-          </aside>
+          <CategorySidebar categories={categoryLinks} countryCode={countryCode} currentKey={currentCategory?.key} />
         )}
         <div className="min-w-0" data-testid="product-container">
           <h1 className="mb-5 text-2xl font-bold leading-tight [overflow-wrap:anywhere] md:text-3xl" data-testid="product-title">
             {product.title}
           </h1>
-          <div className="grid items-start gap-5 md:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
+          <div className={`grid items-start gap-5 ${hasCategories ? "lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]" : "md:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]"}`}>
             <ImageGallery key={product.id} images={images} thumbnail={thumbnail} title={product.title} />
             <div className="min-w-0 space-y-5 rounded-md border border-gray-200 p-4 md:p-5">
               <ProductInfo product={product} />

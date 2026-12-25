@@ -1,9 +1,10 @@
 import { Metadata } from "next"
 import { notFound } from "next/navigation"
+import { getCatalogNavigation } from "@lib/data/catalog-navigation"
 import { listProducts } from "@lib/data/products"
 import { getRegion, listRegions } from "@lib/data/regions"
 import ProductTemplate from "@modules/products/templates"
-import { getStrapiProductBySku, getStrapiCategories, getCategorySlugForSku } from "@lib/data/strapi"
+import { getStrapiProductBySku, getCategorySlugForSku } from "@lib/data/strapi"
 
 type Props = {
   params: Promise<{ countryCode: string; handle: string }>
@@ -67,6 +68,7 @@ export default async function ProductPage(props: Props) {
   const { response } = await listProducts({
     countryCode: params.countryCode,
     queryParams: { handle: params.handle },
+    includeCategories: true,
   })
 
   const product = response.products[0]
@@ -80,8 +82,8 @@ export default async function ProductPage(props: Props) {
   // leafSlug шукаємо ЗВОРОТНІМ пошуком через категорії (categories -> products),
   // бо populate=categories з боку товару в Strapi 5 мовчки не повертає дані
   // (та сама manyToMany-асиметрія, що й з фільтрами).
-  const allCategories = await getStrapiCategories()
-  const leafSlug = sku ? await getCategorySlugForSku(sku) : null
+  const { strapiCategories, links } = await getCatalogNavigation()
+  const leafSlug = sku && strapiCategories.length ? await getCategorySlugForSku(sku) : null
 
   const images = [...new Set([strapiContent?.imageUrl, ...(product.images ?? []).map(image => image.url)].filter(isImageUrl))]
   const thumbnail = isImageUrl(product.thumbnail) ? product.thumbnail : undefined
@@ -111,8 +113,9 @@ export default async function ProductPage(props: Props) {
       countryCode={params.countryCode}
       images={images}
       thumbnail={thumbnail}
-      allCategories={allCategories}
+      allCategories={strapiCategories}
       leafSlug={leafSlug}
+      categoryLinks={links}
     />
   )
 }
