@@ -1,112 +1,94 @@
 "use server"
 
 import { sdk } from "@lib/config"
-import medusaError from "@lib/util/medusa-error"
-import { getAuthHeaders, getCacheOptions } from "./cookies"
 import { HttpTypes } from "@medusajs/types"
+import { getAuthHeaders } from "./cookies"
 
-export const retrieveOrder = async (id: string) => {
-  const headers = {
-    ...(await getAuthHeaders()),
-  }
-
-  const next = {
-    ...(await getCacheOptions("orders")),
-  }
-
-  return sdk.client
-    .fetch<HttpTypes.StoreOrderResponse>(`/store/orders/${id}`, {
+export async function retrieveOrder(id: string, includeCustomer = false) {
+  const headers = await getAuthHeaders()
+  const fields = "*payment_collections.payments,*items,*items.metadata,*items.variant,*items.product"
+  const { order } = await sdk.client.fetch<HttpTypes.StoreOrderResponse>(
+    `/store/orders/${encodeURIComponent(id)}`,
+    {
       method: "GET",
       query: {
-        fields:
-          "*payment_collections.payments,*items,*items.metadata,*items.variant,*items.product",
+        fields: includeCustomer ? `${fields},+customer_id` : fields,
       },
       headers,
-      next,
-      cache: "force-cache",
-    })
-    .then(({ order }) => order)
-    .catch((err) => medusaError(err))
+      cache: "no-store",
+    }
+  )
+  return order
 }
 
-export const listOrders = async (
-  limit: number = 10,
-  offset: number = 0,
-  filters?: Record<string, any>
-) => {
-  const headers = {
-    ...(await getAuthHeaders()),
-  }
-
-  const next = {
-    ...(await getCacheOptions("orders")),
-  }
-
-  return sdk.client
-    .fetch<HttpTypes.StoreOrderListResponse>(`/store/orders`, {
-      method: "GET",
-      query: {
-        limit,
-        offset,
-        order: "-created_at",
-        fields: "*items,+items.metadata,*items.variant,*items.product",
-        ...filters,
-      },
-      headers,
-      next,
-      cache: "force-cache",
-    })
-    .then(({ orders }) => orders)
-    .catch((err) => medusaError(err))
+export async function listOrders(limit = 10, offset = 0, filters?: { id?: string }) {
+  const headers = await getAuthHeaders()
+  const { orders } = await sdk.client.fetch<HttpTypes.StoreOrderListResponse>("/store/orders", {
+    method: "GET",
+    query: {
+      limit,
+      offset,
+      order: "-created_at",
+      fields: "*items,+items.metadata,*items.variant,*items.product",
+      ...filters,
+    },
+    headers,
+    cache: "no-store",
+  })
+  return orders
 }
 
-export const createTransferRequest = async (
-  state: {
-    success: boolean
-    error: string | null
-    order: HttpTypes.StoreOrder | null
-  },
+type TransferResult = { success: boolean; error: string | null }
+
+export async function createTransferRequest(
+  _state: TransferResult,
   formData: FormData
-): Promise<{
-  success: boolean
-  error: string | null
-  order: HttpTypes.StoreOrder | null
-}> => {
-  const id = formData.get("order_id") as string
-
+): Promise<TransferResult> {
+  const value = formData.get("order_id")
+  const id = typeof value === "string" ? value.trim() : ""
   if (!id) {
-    return { success: false, error: "Order ID is required", order: null }
+    return { success: false, error: "Введіть ідентифікатор замовлення." }
   }
 
   const headers = await getAuthHeaders()
+  if (!("authorization" in headers)) {
+    return { success: false, error: "Увійдіть до кабінету, щоб надіслати запит." }
+  }
 
-  return await sdk.store.order
-    .requestTransfer(
-      id,
-      {},
-      {
-        fields: "id, email",
-      },
-      headers
-    )
-    .then(({ order }) => ({ success: true, error: null, order }))
-    .catch((err) => ({ success: false, error: err.message, order: null }))
+  try {
+    await sdk.store.order.requestTransfer(encodeURIComponent(id), {}, { fields: "id" }, headers)
+    return { success: true, error: null }
+  } catch {
+    return { success: false, error: "Не вдалося надіслати запит. Перевірте ідентифікатор замовлення й спробуйте ще раз." }
+  }
 }
 
-export const acceptTransferRequest = async (id: string, token: string) => {
+export async function resolveTransferRequest(
+  id: string,
+  token: string,
+  decision: "accept" | "decline"
+): Promise<TransferResult> {
+  if (!id || !token || (decision !== "accept" && decision !== "decline")) {
+    return { success: false, error: "Посилання на передачу замовлення недійсне." }
+  }
+
   const headers = await getAuthHeaders()
+  const pathId = encodeURIComponent(id)
 
-  return await sdk.store.order
-    .acceptTransfer(id, { token }, {}, headers)
-    .then(({ order }) => ({ success: true, error: null, order }))
-    .catch((err) => ({ success: false, error: err.message, order: null }))
-}
-
-export const declineTransferRequest = async (id: string, token: string) => {
-  const headers = await getAuthHeaders()
-
-  return await sdk.store.order
-    .declineTransfer(id, { token }, {}, headers)
-    .then(({ order }) => ({ success: true, error: null, order }))
-    .catch((err) => ({ success: false, error: err.message, order: null }))
+  try {
+    if (decision === "accept") {
+      await sdk.store.order.acceptTransfer(pathId, { token }, { fields: "id" }, headers)
+    } else {
+      await sdk.store.order.declineTransfer(pathId, { token }, { fields: "id" }, headers)
+    }
+    return { success: true, error: null }
+  } catch (error) {
+    const status = (error as { status?: number } | null)?.status
+    return {
+      success: false,
+      error: typeof status === "number" && status >= 400 && status < 500
+        ? "Запит недійсний, прострочений або вже опрацьований."
+        : "Не вдалося опрацювати запит. Спробуйте ще раз.",
+    }
+  }
 }

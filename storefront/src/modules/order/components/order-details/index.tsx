@@ -1,63 +1,58 @@
 import { HttpTypes } from "@medusajs/types"
-import { Text } from "@medusajs/ui"
 
-type OrderDetailsProps = {
-  order: HttpTypes.StoreOrder
-  showStatus?: boolean
+const paymentStatus: Record<string, string> = {
+  not_paid: "Не оплачено",
+  awaiting: "Очікує оплати",
+  authorized: "Оплату авторизовано",
+  partially_authorized: "Оплату частково авторизовано",
+  captured: "Оплачено",
+  partially_captured: "Частково оплачено",
+  refunded: "Кошти повернено",
+  partially_refunded: "Кошти частково повернено",
+  canceled: "Оплату скасовано",
+  requires_action: "Потрібна дія для оплати",
 }
 
-const OrderDetails = ({ order, showStatus }: OrderDetailsProps) => {
-  const formatStatus = (str: string) => {
-    const formatted = str.split("_").join(" ")
+const fulfillmentStatus: Record<string, string> = {
+  not_fulfilled: "Очікує відправлення",
+  partially_fulfilled: "Частково зібрано",
+  fulfilled: "Зібрано",
+  partially_shipped: "Частково відправлено",
+  shipped: "Відправлено",
+  partially_delivered: "Частково доставлено",
+  delivered: "Доставлено",
+  canceled: "Доставку скасовано",
+}
 
-    return formatted.slice(0, 1).toUpperCase() + formatted.slice(1)
-  }
-
+export default function OrderDetails({ order, showStatus }: { order: HttpTypes.StoreOrder; showStatus?: boolean }) {
   return (
-    <div>
-      <Text>
-        We have sent the order confirmation details to{" "}
-        <span
-          className="text-ui-fg-medium-plus font-semibold"
-          data-testid="order-email"
-        >
-          {order.email}
-        </span>
-        .
-      </Text>
-      <Text className="mt-2">
-        Order date:{" "}
-        <span data-testid="order-date">
-          {new Date(order.created_at).toDateString()}
-        </span>
-      </Text>
-      <Text className="mt-2 text-ui-fg-interactive">
-        Order number: <span data-testid="order-id">{order.display_id}</span>
-      </Text>
-
-      <div className="flex items-center text-compact-small gap-x-4 mt-4">
+    <section className="account-panel">
+      <dl className="grid gap-3 sm:grid-cols-2">
+        <div>
+          <dt className="text-sm text-ui-fg-subtle">Номер замовлення</dt>
+          <dd className="font-semibold" data-testid="order-id">{order.display_id ?? order.id}</dd>
+        </div>
+        <div>
+          <dt className="text-sm text-ui-fg-subtle">Дата замовлення</dt>
+          <dd data-testid="order-date">{new Date(order.created_at).toLocaleDateString("uk-UA", { timeZone: "Europe/Kyiv" })}</dd>
+        </div>
         {showStatus && (
           <>
-            <Text>
-              Order status:{" "}
-              <span className="text-ui-fg-subtle " data-testid="order-status">
-                {formatStatus(order.fulfillment_status)}
-              </span>
-            </Text>
-            <Text>
-              Payment status:{" "}
-              <span
-                className="text-ui-fg-subtle "
-                sata-testid="order-payment-status"
-              >
-                {formatStatus(order.payment_status)}
-              </span>
-            </Text>
+            <div>
+              <dt className="text-sm text-ui-fg-subtle">Статус доставки</dt>
+              <dd data-testid="order-status">{fulfillmentStatus[order.fulfillment_status] ?? "Статус недоступний"}</dd>
+            </div>
+            <div>
+              <dt className="text-sm text-ui-fg-subtle">Статус оплати</dt>
+              <dd data-testid="order-payment-status">{paymentStatus[order.payment_status] ?? "Статус недоступний"}</dd>
+            </div>
           </>
         )}
-      </div>
-    </div>
+        <div className="sm:col-span-2">
+          <dt className="text-sm text-ui-fg-subtle">Ідентифікатор для передачі замовлення</dt>
+          <dd className="font-mono text-sm" data-testid="order-transfer-id">{order.id}</dd>
+        </div>
+      </dl>
+    </section>
   )
 }
-
-export default OrderDetails

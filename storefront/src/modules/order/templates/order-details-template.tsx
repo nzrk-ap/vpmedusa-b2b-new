@@ -1,46 +1,31 @@
-"use client"
-
-import { XMark } from "@medusajs/icons"
 import { HttpTypes } from "@medusajs/types"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
-import Help from "@modules/order/components/help"
-import Items from "@modules/order/components/items"
-import OrderDetails from "@modules/order/components/order-details"
-import OrderSummary from "@modules/order/components/order-summary"
-import ShippingDetails from "@modules/order/components/shipping-details"
-import React from "react"
+import Help from "../components/help"
+import Items from "../components/items"
+import OrderDetails from "../components/order-details"
+import OrderSummary from "../components/order-summary"
+import PaymentDetails from "../components/payment-details"
+import ShippingDetails from "../components/shipping-details"
 
-type OrderDetailsTemplateProps = {
-  order: HttpTypes.StoreOrder
-}
-
-const OrderDetailsTemplate: React.FC<OrderDetailsTemplateProps> = ({
-  order,
-}) => {
+export default function OrderDetailsTemplate({ order }: { order: HttpTypes.StoreOrder }) {
   return (
-    <div className="flex flex-col justify-center gap-y-4">
-      <div className="flex gap-2 justify-between items-center">
-        <h1 className="text-2xl-semi">Order details</h1>
-        <LocalizedClientLink
-          href="/account/orders"
-          className="flex gap-2 items-center text-ui-fg-subtle hover:text-ui-fg-base"
-          data-testid="back-to-overview-button"
-        >
-          <XMark /> Back to overview
-        </LocalizedClientLink>
+    <div data-testid="order-details-container">
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+        <h1 className="text-2xl font-bold">Деталі замовлення</h1>
+        <LocalizedClientLink href="/account/orders" className="account-secondary" data-testid="back-to-overview-button">До замовлень</LocalizedClientLink>
       </div>
-      <div
-        className="flex flex-col gap-4 h-full bg-white w-full"
-        data-testid="order-details-container"
-      >
-        <OrderDetails order={order} showStatus />
-        <Items order={order} />
-        <ShippingDetails order={order} />
-        <OrderSummary order={order} />
-        <Help />
+      <OrderDetails order={order} showStatus />
+      <div className="order-layout mt-4">
+        <div className="grid min-w-0 gap-4">
+          <Items order={order} />
+          <ShippingDetails order={order} />
+        </div>
+        <div className="grid min-w-0 gap-4">
+          <OrderSummary order={order} />
+          <PaymentDetails order={order} />
+          <Help />
+        </div>
       </div>
     </div>
   )
 }
-
-export default OrderDetailsTemplate

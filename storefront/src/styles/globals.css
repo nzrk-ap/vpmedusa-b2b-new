@@ -13,6 +13,7 @@
 @import "./components/cart.css";
 @import "./components/checkout.css";
 @import "./components/account.css";
+@import "./components/order.css";
 @import "./utilities/top-bar.css";
 @import "./utilities/fixes.css";
 

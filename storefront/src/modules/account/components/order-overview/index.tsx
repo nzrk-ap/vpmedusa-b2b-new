@@ -1,45 +1,24 @@
-"use client"
-
-import { Button } from "@medusajs/ui"
-
-import OrderCard from "../order-card"
-import LocalizedClientLink from "@modules/common/components/localized-client-link"
 import { HttpTypes } from "@medusajs/types"
+import LocalizedClientLink from "@modules/common/components/localized-client-link"
+import OrderCard from "../order-card"
 
-const OrderOverview = ({ orders }: { orders: HttpTypes.StoreOrder[] }) => {
-  if (orders?.length) {
+export default function OrderOverview({ orders }: { orders: HttpTypes.StoreOrder[] | null }) {
+  if (orders === null) {
+    return <p className="account-panel text-sm text-rose-700" role="alert" data-testid="orders-unavailable">Замовлення зараз недоступні. Оновіть сторінку, щоб спробувати ще раз.</p>
+  }
+
+  if (!orders.length) {
     return (
-      <div className="flex flex-col gap-y-8 w-full">
-        {orders.map((o) => (
-          <div
-            key={o.id}
-            className="border-b border-gray-200 pb-6 last:pb-0 last:border-none"
-          >
-            <OrderCard order={o} />
-          </div>
-        ))}
+      <div className="account-panel grid gap-3 justify-items-start" data-testid="no-orders-container">
+        <p>У вас ще немає замовлень.</p>
+        <LocalizedClientLink href="/catalog" className="account-secondary" data-testid="continue-shopping-button">Перейти до каталогу</LocalizedClientLink>
       </div>
     )
   }
 
   return (
-    <div
-      className="w-full flex flex-col items-center gap-y-4"
-      data-testid="no-orders-container"
-    >
-      <h2 className="text-large-semi">Nothing to see here</h2>
-      <p className="text-base-regular">
-        You don&apos;t have any orders yet, let us change that {":)"}
-      </p>
-      <div className="mt-4">
-        <LocalizedClientLink href="/" passHref>
-          <Button data-testid="continue-shopping-button">
-            Continue shopping
-          </Button>
-        </LocalizedClientLink>
-      </div>
-    </div>
+    <ul className="grid gap-3" role="list">
+      {orders.map((order) => <li key={order.id}><OrderCard order={order} /></li>)}
+    </ul>
   )
 }
-
-export default OrderOverview

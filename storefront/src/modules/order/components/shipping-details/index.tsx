@@ -1,73 +1,44 @@
 import { convertToLocale } from "@lib/util/money"
 import { HttpTypes } from "@medusajs/types"
-import { Heading, Text } from "@medusajs/ui"
 
-import Divider from "@modules/common/components/divider"
+export default function ShippingDetails({ order }: { order: HttpTypes.StoreOrder }) {
+  const address = order.shipping_address
+  const methods = order.shipping_methods ?? []
 
-type ShippingDetailsProps = {
-  order: HttpTypes.StoreOrder
-}
-
-const ShippingDetails = ({ order }: ShippingDetailsProps) => {
   return (
-    <div>
-      <Heading level="h2" className="flex flex-row text-3xl-regular my-6">
-        Delivery
-      </Heading>
-      <div className="flex items-start gap-x-8">
-        <div
-          className="flex flex-col w-1/3"
-          data-testid="shipping-address-summary"
-        >
-          <Text className="txt-medium-plus text-ui-fg-base mb-1">
-            Shipping Address
-          </Text>
-          <Text className="txt-medium text-ui-fg-subtle">
-            {order.shipping_address?.first_name}{" "}
-            {order.shipping_address?.last_name}
-          </Text>
-          <Text className="txt-medium text-ui-fg-subtle">
-            {order.shipping_address?.address_1}{" "}
-            {order.shipping_address?.address_2}
-          </Text>
-          <Text className="txt-medium text-ui-fg-subtle">
-            {order.shipping_address?.postal_code},{" "}
-            {order.shipping_address?.city}
-          </Text>
-          <Text className="txt-medium text-ui-fg-subtle">
-            {order.shipping_address?.country_code?.toUpperCase()}
-          </Text>
+    <section className="account-panel" aria-labelledby="order-delivery-title">
+      <h2 className="mb-3 text-lg font-semibold" id="order-delivery-title">Доставка</h2>
+      <dl className="grid gap-3 text-sm sm:grid-cols-2">
+        <div data-testid="shipping-address-summary">
+          <dt className="font-semibold">Адреса доставки</dt>
+          {address ? (
+            <dd className="grid gap-1 text-ui-fg-subtle">
+              <span>{[address.first_name, address.last_name].filter(Boolean).join(" ")}</span>
+              <span>{[address.address_1, address.address_2].filter(Boolean).join(", ")}</span>
+              <span>{[address.postal_code, address.city, address.country_code?.toUpperCase()].filter(Boolean).join(" ")}</span>
+            </dd>
+          ) : <dd className="text-ui-fg-subtle">Адреса недоступна.</dd>}
         </div>
-
-        <div
-          className="flex flex-col w-1/3 "
-          data-testid="shipping-contact-summary"
-        >
-          <Text className="txt-medium-plus text-ui-fg-base mb-1">Contact</Text>
-          <Text className="txt-medium text-ui-fg-subtle">
-            {order.shipping_address?.phone}
-          </Text>
-          <Text className="txt-medium text-ui-fg-subtle">{order.email}</Text>
+        <div data-testid="shipping-contact-summary">
+          <dt className="font-semibold">Контакти</dt>
+          <dd className="grid gap-1 text-ui-fg-subtle">
+            {address?.phone && <span>{address.phone}</span>}
+            {order.email && <span data-testid="order-email">{order.email}</span>}
+            {!address?.phone && !order.email && "Контактні дані недоступні."}
+          </dd>
         </div>
-
-        <div
-          className="flex flex-col w-1/3"
-          data-testid="shipping-method-summary"
-        >
-          <Text className="txt-medium-plus text-ui-fg-base mb-1">Method</Text>
-          <Text className="txt-medium text-ui-fg-subtle">
-            {(order as any).shipping_methods[0]?.name} (
-            {convertToLocale({
-              amount: order.shipping_methods?.[0].total ?? 0,
-              currency_code: order.currency_code,
-            })}
-            )
-          </Text>
+        <div data-testid="shipping-method-summary">
+          <dt className="font-semibold">Спосіб доставки</dt>
+          <dd className="grid gap-1 text-ui-fg-subtle">
+            {methods.length ? methods.map((method) => (
+              <span key={method.id}>
+                {method.name}
+                {typeof method.total === "number" && ` · ${convertToLocale({ amount: method.total, currency_code: order.currency_code })}`}
+              </span>
+            )) : "Спосіб доставки недоступний."}
+          </dd>
         </div>
-      </div>
-      <Divider className="mt-8" />
-    </div>
+      </dl>
+    </section>
   )
 }
-
-export default ShippingDetails

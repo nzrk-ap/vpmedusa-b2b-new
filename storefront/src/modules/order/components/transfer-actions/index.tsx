@@ -1,81 +1,68 @@
 "use client"
 
-import { acceptTransferRequest, declineTransferRequest } from "@lib/data/orders"
-import { Button, Text } from "@medusajs/ui"
-import { useState } from "react"
+import { resolveTransferRequest } from "@lib/data/orders"
+import { Button } from "@medusajs/ui"
+import ErrorMessage from "@modules/checkout/components/error-message"
+import LocalizedClientLink from "@modules/common/components/localized-client-link"
+import { useRef, useState, useTransition } from "react"
 
-type TransferStatus = "pending" | "success" | "error"
+type Decision = "accept" | "decline"
 
-const TransferActions = ({ id, token }: { id: string; token: string }) => {
-  const [errorMessage, setErrorMessage] = useState<string | null>(null)
-  const [status, setStatus] = useState<{
-    accept: TransferStatus | null
-    decline: TransferStatus | null
-  } | null>({
-    accept: null,
-    decline: null,
-  })
+export default function TransferActions({ id, token, decision }: {
+  id: string
+  token: string
+  decision?: Decision
+}) {
+  const [pending, startTransition] = useTransition()
+  const inFlight = useRef(false)
+  const [selected, setSelected] = useState<Decision>()
+  const [done, setDone] = useState<Decision>()
+  const [error, setError] = useState<string | null>(null)
 
-  const acceptTransfer = async () => {
-    setStatus({ accept: "pending", decline: null })
-    setErrorMessage(null)
-
-    const { success, error } = await acceptTransferRequest(id, token)
-
-    if (error) setErrorMessage(error)
-    setStatus({ accept: success ? "success" : "error", decline: null })
+  function submit(action: Decision) {
+    if (inFlight.current) return
+    inFlight.current = true
+    setSelected(action)
+    setError(null)
+    startTransition(async () => {
+      try {
+        const result = await resolveTransferRequest(id, token, action)
+        if (result.success) setDone(action)
+        else setError(result.error)
+      } catch {
+        setError("Не вдалося опрацювати запит. Спробуйте ще раз.")
+      } finally {
+        inFlight.current = false
+      }
+    })
   }
 
-  const declineTransfer = async () => {
-    setStatus({ accept: null, decline: "pending" })
-    setErrorMessage(null)
-
-    const { success, error } = await declineTransferRequest(id, token)
-
-    if (error) setErrorMessage(error)
-    setStatus({ accept: null, decline: success ? "success" : "error" })
+  if (done) {
+    return (
+      <div className="grid gap-3">
+        <p role="status" className="text-green-700" data-testid="transfer-result">
+          {done === "accept" ? "Замовлення успішно передано." : "Передачу замовлення відхилено."}
+        </p>
+        <LocalizedClientLink href="/account/orders" className="account-link">До замовлень</LocalizedClientLink>
+      </div>
+    )
   }
 
   return (
-    <div className="flex flex-col gap-y-4">
-      {status?.accept === "success" && (
-        <Text className="text-emerald-500">
-          Order transferred successfully!
-        </Text>
-      )}
-      {status?.decline === "success" && (
-        <Text className="text-emerald-500">
-          Order transfer declined successfully!
-        </Text>
-      )}
-      {status?.accept !== "success" && status?.decline !== "success" && (
-        <div className="flex gap-x-4">
-          <Button
-            size="large"
-            onClick={acceptTransfer}
-            isLoading={status?.accept === "pending"}
-            disabled={
-              status?.accept === "pending" || status?.decline === "pending"
-            }
-          >
-            Accept transfer
+    <>
+      <div className="flex flex-wrap gap-3">
+        {decision !== "decline" && (
+          <Button type="button" className="account-primary" disabled={pending} isLoading={pending && selected === "accept"} onClick={() => submit("accept")} data-testid="accept-transfer">
+            Підтвердити передачу
           </Button>
-          <Button
-            size="large"
-            variant="secondary"
-            onClick={declineTransfer}
-            isLoading={status?.decline === "pending"}
-            disabled={
-              status?.accept === "pending" || status?.decline === "pending"
-            }
-          >
-            Decline transfer
+        )}
+        {decision !== "accept" && (
+          <Button type="button" variant="secondary" className="min-h-10" disabled={pending} isLoading={pending && selected === "decline"} onClick={() => submit("decline")} data-testid="decline-transfer">
+            Відхилити передачу
           </Button>
-        </div>
-      )}
-      {errorMessage && <Text className="text-red-500">{errorMessage}</Text>}
-    </div>
+        )}
+      </div>
+      <ErrorMessage error={error} data-testid="order-transfer-error" />
+    </>
   )
 }
-
-export default TransferActions
